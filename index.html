@@ -656,11 +656,26 @@ async function sendMessage() {
       payload = { message: `thread: ${fileName}`, content: b64Encode(newContent) };
     }
 
-    await gh(`/contents/threads/${fileName}`, { method: "PUT", body: JSON.stringify(payload) });
+    const putRes = await gh(`/contents/threads/${fileName}`, { method: "PUT", body: JSON.stringify(payload) });
     input.value = "";
     input.style.height = "44px";
-    await refresh();
+
+    const newFileSha = putRes && putRes.content && putRes.content.sha;
+    const newCommitSha = putRes && putRes.commit && putRes.commit.sha;
+    if (newFileSha) state.threadFiles[fileName] = { sha: newFileSha, raw: newContent };
+    if (newCommitSha) lastMainSha = newCommitSha;
+    lastRefreshAt = Date.now();
+
+    state.feed.push({
+      sender: "나",
+      time: hm,
+      text,
+      thread: fileName.replace(/\.md$/, ""),
+      file: fileName,
+    });
+    render();
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    showToast("전송했어요");
   } catch (e) {
     showToast(e.message || "전송 실패");
   } finally {
