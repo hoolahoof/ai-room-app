@@ -156,7 +156,10 @@
     background: var(--card); color: var(--text);
     padding: 10px 13px; border-radius: 16px; border-top-left-radius: 4px;
     font-size: 14px; line-height: 1.48; white-space: pre-wrap; min-width: 0;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
   }
+  .bubble.pressing { transform: scale(.97); opacity: .88; }
   .msg.me .bubble {
     background: var(--me-bg); color: var(--me-text);
     border-top-left-radius: 16px; border-top-right-radius: 4px;
@@ -164,11 +167,40 @@
   .meta-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .msg:not(.me) .meta-col { align-items: flex-start; }
   .time { font-size: 11px; color: var(--faint); white-space: nowrap; }
-  .del-btn {
-    border: 0; background: transparent; color: var(--red);
-    font-size: 11px; font-weight: 600; padding: 2px 4px; cursor: pointer;
-    font-family: inherit;
+
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgb(0 0 0 / .4);
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px);
+    opacity: 0; pointer-events: none; transition: opacity 150ms ease-out;
   }
+  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .action-sheet {
+    width: 100%; max-width: 480px;
+    display: flex; flex-direction: column; gap: 8px;
+    transform: translateY(16px); transition: transform 160ms ease-out;
+  }
+  .sheet-backdrop.show .action-sheet { transform: translateY(0); }
+  .sheet-group {
+    background: var(--card); border-radius: 18px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .sheet-preview {
+    padding: 12px 16px; font-size: 12px; color: var(--quiet);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    border-bottom: 1px solid var(--fill);
+  }
+  .sheet-btn {
+    border: 0; background: transparent; color: var(--text);
+    font-family: inherit; font-size: 16px; font-weight: 600;
+    height: 50px; cursor: pointer;
+    border-bottom: 1px solid var(--fill);
+  }
+  .sheet-btn:last-child { border-bottom: 0; }
+  .sheet-btn:active { background: var(--fill); }
+  .sheet-btn.danger { color: var(--red); }
+  .sheet-btn.cancel { font-weight: 700; }
 
   .card {
     background: var(--card); border-radius: 20px; padding: 16px;
@@ -276,6 +308,19 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="sheet-backdrop" id="actionSheet" aria-hidden="true">
+  <div class="action-sheet" role="dialog" aria-modal="true">
+    <div class="sheet-group">
+      <div class="sheet-preview" id="sheetPreview"></div>
+      <button type="button" class="sheet-btn" id="sheetCopyBtn">복사</button>
+      <button type="button" class="sheet-btn danger" id="sheetDeleteBtn">삭제</button>
+    </div>
+    <div class="sheet-group">
+      <button type="button" class="sheet-btn cancel" id="sheetCancelBtn">취소</button>
+    </div>
+  </div>
+</div>
 
 <div class="composer">
   <div class="composer-inner">
@@ -410,17 +455,14 @@ function render() {
       const key = String(m.sender || "").toLowerCase();
       const isMe = key === "me" || m.sender === "나";
       const info = LABEL[key] || LABEL[m.sender] || { name: m.sender, short: "?", cls: "av-system" };
-      const delBtn = m.file ? `<button type="button" class="del-btn" data-idx="${idx}">삭제</button>` : "";
       if (isMe) {
-        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble">${esc(m.text)}</div><div class="meta-col">${delBtn}<div class="time">${esc(m.time)}</div></div></div></div></div>`;
+        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
       } else {
-        html += `<div class="msg"><div class="avatar ${info.cls}">${esc(info.short)}</div><div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble">${esc(m.text)}</div><div class="meta-col">${delBtn}<div class="time">${esc(m.time)}</div></div></div></div></div>`;
+        html += `<div class="msg"><div class="avatar ${info.cls}">${esc(info.short)}</div><div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
       }
     });
     chatEl.innerHTML = html;
-    chatEl.querySelectorAll(".del-btn").forEach(btn => {
-      btn.addEventListener("click", () => deleteMessage(Number(btn.dataset.idx)));
-    });
+    bindBubbleActions(chatEl);
   }
 
   // Reviews
@@ -629,6 +671,103 @@ document.getElementById("clearTokenBtn").addEventListener("click", () => {
   state = { feed: [], reviews: [], memory: { pins: [], decisions: [] }, statuses: [], threadFiles: {} };
   render();
   showToast("토큰을 지웠어요");
+});
+
+let activeMsgIdx = null;
+
+function openActionSheet(idx) {
+  const m = state.feed[idx];
+  if (!m) return;
+  activeMsgIdx = idx;
+  document.getElementById("sheetPreview").textContent = m.text.replace(/\s+/g, " ").trim();
+  document.getElementById("sheetDeleteBtn").classList.toggle("hidden", !m.file);
+  const sheet = document.getElementById("actionSheet");
+  sheet.classList.add("show");
+  sheet.setAttribute("aria-hidden", "false");
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+
+function closeActionSheet() {
+  const sheet = document.getElementById("actionSheet");
+  sheet.classList.remove("show");
+  sheet.setAttribute("aria-hidden", "true");
+  activeMsgIdx = null;
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast("복사했어요");
+  } catch (e) {
+    showToast("복사하지 못했어요");
+  }
+}
+
+function bindBubbleActions(root) {
+  root.querySelectorAll(".bubble[data-idx]").forEach(el => {
+    const idx = Number(el.dataset.idx);
+    let timer = null, startX = 0, startY = 0;
+
+    const clear = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      el.classList.remove("pressing");
+    };
+
+    el.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      el.classList.add("pressing");
+      timer = setTimeout(() => {
+        timer = null;
+        el.classList.remove("pressing");
+        openActionSheet(idx);
+      }, 420);
+    }, { passive: true });
+
+    el.addEventListener("touchmove", e => {
+      if (!timer || !e.touches.length) return;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 10 || dy > 10) clear();
+    }, { passive: true });
+
+    el.addEventListener("touchend", clear, { passive: true });
+    el.addEventListener("touchcancel", clear, { passive: true });
+
+    el.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      clear();
+      openActionSheet(idx);
+    });
+  });
+}
+
+document.getElementById("actionSheet").addEventListener("click", e => {
+  if (e.target.id === "actionSheet") closeActionSheet();
+});
+document.getElementById("sheetCancelBtn").addEventListener("click", closeActionSheet);
+document.getElementById("sheetCopyBtn").addEventListener("click", () => {
+  const m = state.feed[activeMsgIdx];
+  closeActionSheet();
+  if (m) copyText(m.text);
+});
+document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
+  const idx = activeMsgIdx;
+  closeActionSheet();
+  if (idx !== null) deleteMessage(idx);
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
