@@ -582,16 +582,6 @@ async function refresh(silent = false) {
     } catch (e) {}
 
     const feed = [];
-    statuses.forEach(s => {
-      if (s.notes) feed.push({
-        sender: s.agent,
-        time: (s.updated_at || "").slice(11, 16),
-        text: s.notes,
-        thread: "입장 · 상태",
-        file: null,
-      });
-    });
-
     const threadFiles = {};
     try {
       const list = await gh(`/contents/threads?t=${ts}`);
