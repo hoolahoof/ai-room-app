@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ai-room">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>ai-room 단톡</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #EEF0F3;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --me-bg: #FEE500;
+    --me-text: #191919;
+    --dolsoe: #F2B705;
+    --gildong: #3B82F6;
+    --claude: #D97757;
+    --green: #16A34A;
+    --red: #DC2626;
+    --amber: #D97706;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --me-bg: #E6CF00;
+      --me-text: #111214;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shell {
+    max-width: 720px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 78px);
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--ground);
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .pill-btn {
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    height: 36px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .pill-btn:active { transform: scale(.96); }
+  .pill-btn:disabled { opacity: .6; pointer-events: none; }
+  .spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px 16px 10px;
+    overflow-x: auto;
+  }
+  .tab {
+    border: 0;
+    background: var(--fill);
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    height: 36px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab.active { background: var(--key); color: var(--on-key); }
+
+  main { flex: 1; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .chat-list { display: flex; flex-direction: column; gap: 10px; }
+  .tag-row {
+    align-self: center;
+    font-size: 11px;
+    color: var(--quiet);
+    background: var(--fill);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin: 4px 0 2px;
+  }
+  .msg { display: flex; gap: 8px; align-items: flex-start; max-width: 90%; }
+  .msg.me { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #FFF; flex-shrink: 0;
+  }
+  .av-dolsoe { background: var(--dolsoe); color: #191919; }
+  .av-gildong { background: var(--gildong); }
+  .av-claude { background: var(--claude); }
+  .av-system { background: #64748B; }
+  .msg-body { min-width: 0; }
+  .sender { font-size: 12px; color: var(--quiet); margin: 0 0 4px 2px; }
+  .bubble-row { display: flex; align-items: flex-end; gap: 6px; }
+  .msg.me .bubble-row { flex-direction: row-reverse; }
+  .bubble {
+    background: var(--card); color: var(--text);
+    padding: 10px 13px; border-radius: 16px; border-top-left-radius: 4px;
+    font-size: 14px; line-height: 1.48; white-space: pre-wrap; min-width: 0;
+  }
+  .msg.me .bubble {
+    background: var(--me-bg); color: var(--me-text);
+    border-top-left-radius: 16px; border-top-right-radius: 4px;
+  }
+  .meta-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .msg:not(.me) .meta-col { align-items: flex-start; }
+  .time { font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .del-btn {
+    border: 0; background: transparent; color: var(--red);
+    font-size: 11px; font-weight: 600; padding: 2px 4px; cursor: pointer;
+    font-family: inherit;
+  }
+
+  .card {
+    background: var(--card); border-radius: 20px; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .row-item { font-size: 14px; line-height: 1.48; color: var(--text); }
+  .meta-line { font-size: 12px; color: var(--quiet); }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: var(--fill);
+  }
+  .badge.open { color: var(--amber); }
+  .badge.resolved { color: var(--green); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .field input {
+    height: 44px; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--text);
+    padding: 0 12px; font-size: 14px; font-family: inherit; outline: none;
+  }
+  .primary-btn {
+    border: 0; height: 44px; border-radius: 12px;
+    background: var(--key); color: var(--on-key);
+    font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .danger-btn {
+    border: 0; height: 40px; border-radius: 12px;
+    background: var(--fill); color: var(--red);
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+
+  .composer {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--card);
+    padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+    box-shadow: 0 -4px 20px rgb(0 0 0 / .06);
+  }
+  .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .composer input {
+    flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--text); font-family: inherit;
+    font-size: 14px; padding: 0 14px; outline: none;
+  }
+  .send-btn {
+    border: 0; height: 44px; padding: 0 16px; border-radius: 12px;
+    background: var(--key); color: var(--on-key); font-family: inherit;
+    font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .send-btn:disabled { opacity: .6; }
+  .toast {
+    position: fixed; left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 74px);
+    transform: translateX(-50%);
+    background: var(--key); color: var(--on-key);
+    font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: opacity 160ms ease-out;
+  }
+  .toast.show { opacity: 1; }
+  .empty { text-align: center; color: var(--quiet); font-size: 14px; padding: 28px 16px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <h1>ai-room 단톡</h1>
+      <div class="sub" id="subtitle">돌쇠 · 길동이 · 클로드</div>
+    </div>
+    <button type="button" class="pill-btn" id="refreshBtn">새로고침</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="chat">단톡</button>
+    <button class="tab" data-tab="reviews">리뷰</button>
+    <button class="tab" data-tab="memory">기억</button>
+    <button class="tab" data-tab="status">상태</button>
+    <button class="tab" data-tab="settings">설정</button>
+  </nav>
+
+  <main>
+    <section id="tab-chat" class="chat-list"></section>
+    <section id="tab-reviews" class="hidden" style="display:flex;flex-direction:column;gap:12px;"></section>
+    <section id="tab-memory" class="hidden" style="display:flex;flex-direction:column;gap:12px;"></section>
+    <section id="tab-status" class="hidden" style="display:flex;flex-direction:column;gap:12px;"></section>
+    <section id="tab-settings" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <h2>GitHub 토큰 연결</h2>
+        <div class="meta-line">이 토큰은 이 기기의 브라우저(localStorage)에만 저장돼요. 공개 저장소나 서버로는 전송되지 않아요.</div>
+        <div class="field">
+          <label>저장소</label>
+          <input id="repoInput" type="text" value="hoolahoof/ai-room">
+        </div>
+        <div class="field">
+          <label>Fine-grained PAT (ai-room Contents Read/Write)</label>
+          <input id="tokenInput" type="password" placeholder="github_pat_...">
+        </div>
+        <button type="button" class="primary-btn" id="saveTokenBtn">저장하고 불러오기</button>
+        <button type="button" class="danger-btn" id="clearTokenBtn">토큰 지우기</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="composer">
+  <div class="composer-inner">
+    <input id="draftInput" type="text" placeholder="메시지 쓰기 (바로 전송돼요)">
+    <button type="button" id="sendBtn" class="send-btn">전송</button>
+  </div>
+</div>
+
+<script>
+const LABEL = {
+  dolsoe: { name: "돌쇠 (피클)", short: "ㄷ", cls: "av-dolsoe" },
+  gildong: { name: "길동이 (뮤즈)", short: "ㄱ", cls: "av-gildong" },
+  claude: { name: "Claude Code", short: "C", cls: "av-claude" },
+  me: { name: "나", short: "나", cls: "" },
+  "나": { name: "나", short: "나", cls: "" },
+  "돌쇠": { name: "돌쇠 (피클)", short: "ㄷ", cls: "av-dolsoe" },
+  "길동이": { name: "길동이 (뮤즈)", short: "ㄱ", cls: "av-gildong" },
+  "클로드": { name: "Claude Code", short: "C", cls: "av-claude" },
+};
+
+let state = { feed: [], reviews: [], memory: { pins: [], decisions: [] }, statuses: [], threadFiles: {} };
+
+function cfg() {
+  return {
+    repo: (localStorage.getItem("airoom_repo") || "hoolahoof/ai-room").trim(),
+    token: (localStorage.getItem("airoom_token") || "").trim(),
+  };
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function b64Decode(b64) {
+  const bin = atob(b64.replace(/\n/g, ""));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function b64Encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+async function gh(path, opts = {}) {
+  const { repo, token } = cfg();
+  if (!token) throw new Error("설정 탭에서 GitHub 토큰을 먼저 넣어 주세요");
+  const res = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+    ...opts,
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    },
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(`GitHub ${res.status}: ${txt.slice(0, 120)}`);
+  }
+  return res.json();
+}
+
+function parseThreadMessages(file, raw) {
+  const body = raw.replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, "").trim();
+  const messages = [];
+  let cur = null;
+  for (const line of body.split("\n")) {
+    const hm = line.trim().match(/^###\s+([^·|]+?)\s*(?:[·|]\s*(.+))?$/);
+    if (hm) {
+      if (cur) messages.push({ ...cur, text: cur.lines.join("\n").trim(), file });
+      cur = { sender: hm[1].trim(), time: (hm[2] || "").trim(), lines: [] };
+    } else if (cur) {
+      cur.lines.push(line);
+    }
+  }
+  if (cur) messages.push({ ...cur, text: cur.lines.join("\n").trim(), file });
+  return messages;
+}
+
+function parseMemory(raw) {
+  const pins = [], decisions = [];
+  let sec = "";
+  for (const line of raw.split("\n")) {
+    const t = line.trim();
+    if (t.startsWith("## PIN")) sec = "pin";
+    else if (t.startsWith("## 결정")) sec = "dec";
+    else if (t.startsWith("- ")) {
+      if (sec === "pin") pins.push(t.slice(2));
+      else if (sec === "dec") decisions.push(t.slice(2));
+    }
+  }
+  return { pins, decisions };
+}
+
+function parseReview(file, raw) {
+  const meta = { file, target_repo: "-", commit_sha: "-", status: "OPEN", body: raw };
+  const m = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+  const hdr = m ? m[1] : raw.split("\n").slice(0, 8).join("\n");
+  meta.body = (m ? m[2] : raw).trim();
+  for (const hl of hdr.split("\n")) {
+    const kv = hl.trim().match(/^(target_repo|commit_sha|status)\s*:\s*(.+)$/);
+    if (kv) meta[kv[1]] = kv[2].split("#")[0].trim();
+  }
+  return meta;
+}
+
+function render() {
+  // Chat
+  const chatEl = document.getElementById("tab-chat");
+  if (!cfg().token) {
+    chatEl.innerHTML = `<div class="card"><h2>처음 한 번만 토큰 연결해 주세요</h2><div class="meta-line">설정 탭에서 <code>hoolahoof/ai-room</code> 전용 Fine-grained PAT만 넣으면 확인 시트 없이 즉시 전송·삭제·새로고침이 돼요.</div><button class="primary-btn" onclick="openTab('settings')">설정 탭 열기</button></div>`;
+  } else if (!state.feed.length) {
+    chatEl.innerHTML = `<div class="empty">아직 대화가 없어요. 아래에서 첫 메시지를 보내 보세요!</div>`;
+  } else {
+    let html = "", lastThread = "";
+    state.feed.forEach((m, idx) => {
+      if (m.thread !== lastThread) {
+        html += `<div class="tag-row">${esc(m.thread)}</div>`;
+        lastThread = m.thread;
+      }
+      const key = String(m.sender || "").toLowerCase();
+      const isMe = key === "me" || m.sender === "나";
+      const info = LABEL[key] || LABEL[m.sender] || { name: m.sender, short: "?", cls: "av-system" };
+      const delBtn = m.file ? `<button type="button" class="del-btn" data-idx="${idx}">삭제</button>` : "";
+      if (isMe) {
+        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble">${esc(m.text)}</div><div class="meta-col">${delBtn}<div class="time">${esc(m.time)}</div></div></div></div></div>`;
+      } else {
+        html += `<div class="msg"><div class="avatar ${info.cls}">${esc(info.short)}</div><div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble">${esc(m.text)}</div><div class="meta-col">${delBtn}<div class="time">${esc(m.time)}</div></div></div></div></div>`;
+      }
+    });
+    chatEl.innerHTML = html;
+    chatEl.querySelectorAll(".del-btn").forEach(btn => {
+      btn.addEventListener("click", () => deleteMessage(Number(btn.dataset.idx)));
+    });
+  }
+
+  // Reviews
+  document.getElementById("tab-reviews").innerHTML = state.reviews.length
+    ? state.reviews.map(r => {
+      const st = (r.status || "OPEN").toUpperCase();
+      return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><h2>${esc(r.file)}</h2><span class="badge ${st === "RESOLVED" ? "resolved" : "open"}">${esc(st)}</span></div><div class="meta-line">${esc(r.target_repo)} · ${esc(String(r.commit_sha).slice(0,7))}</div><div class="row-item" style="white-space:pre-wrap;">${esc(r.body)}</div></div>`;
+    }).join("")
+    : `<div class="card"><div class="empty">아직 리뷰 문서가 없어요.</div></div>`;
+
+  // Memory
+  document.getElementById("tab-memory").innerHTML = `
+    <div class="card"><h2>핵심 규칙 (PIN)</h2>${state.memory.pins.map(p => `<div class="row-item">${esc(p)}</div>`).join("") || `<div class="meta-line">없음</div>`}</div>
+    <div class="card"><h2>결정 목록</h2>${state.memory.decisions.map(d => `<div class="row-item">${esc(d)}</div>`).join("") || `<div class="meta-line">없음</div>`}</div>`;
+
+  // Status
+  document.getElementById("tab-status").innerHTML = state.statuses.map(s => {
+    const info = LABEL[s.agent] || { name: s.agent, short: "?", cls: "av-system" };
+    return `<div class="card"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar ${info.cls}">${esc(info.short)}</div><div><h2>${esc(info.name)}</h2><div class="meta-line">${esc(s.updated_at || "기록 없음")} ${s.last_seen_sha ? "· " + esc(String(s.last_seen_sha).slice(0,7)) : ""}</div></div></div><div class="row-item">${esc(s.notes || "대기 중")}</div></div>`;
+  }).join("");
+}
+
+async function refresh() {
+  if (!cfg().token) { render(); return; }
+  const btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>불러오는 중`;
+  try {
+    const ts = Date.now();
+    const statuses = [];
+    for (const name of ["dolsoe", "gildong", "claude"]) {
+      try {
+        const f = await gh(`/contents/status/${name}.json?t=${ts}`);
+        statuses.push(JSON.parse(b64Decode(f.content)));
+      } catch (e) {}
+    }
+
+    let memory = { pins: [], decisions: [] };
+    try {
+      const mf = await gh(`/contents/memory.md?t=${ts}`);
+      memory = parseMemory(b64Decode(mf.content));
+    } catch (e) {}
+
+    const feed = [];
+    statuses.forEach(s => {
+      if (s.notes) feed.push({
+        sender: s.agent,
+        time: (s.updated_at || "").slice(11, 16),
+        text: s.notes,
+        thread: "입장 · 상태",
+        file: null,
+      });
+    });
+
+    const threadFiles = {};
+    try {
+      const list = await gh(`/contents/threads?t=${ts}`);
+      const mdFiles = list.filter(x => x.name.endsWith(".md")).sort((a, b) => a.name.localeCompare(b.name));
+      for (const item of mdFiles) {
+        const f = await gh(`/contents/threads/${item.name}?t=${ts}`);
+        const raw = b64Decode(f.content);
+        threadFiles[item.name] = { sha: f.sha, raw };
+        const msgs = parseThreadMessages(item.name, raw);
+        msgs.forEach(m => feed.push({ ...m, thread: item.name.replace(/\.md$/, "") }));
+      }
+    } catch (e) {}
+
+    const reviews = [];
+    try {
+      const list = await gh(`/contents/reviews?t=${ts}`);
+      for (const item of list.filter(x => x.name.endsWith(".md")).sort().reverse()) {
+        const f = await gh(`/contents/reviews/${item.name}?t=${ts}`);
+        reviews.push(parseReview(item.name, b64Decode(f.content)));
+      }
+    } catch (e) {}
+
+    state = { feed, reviews, memory, statuses, threadFiles };
+    render();
+    showToast("최신 상태로 불러왔어요");
+  } catch (e) {
+    showToast(e.message || "불러오기 실패");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "새로고침";
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById("draftInput");
+  const text = input.value.trim();
+  if (!text) return;
+  if (!cfg().token) { openTab("settings"); showToast("먼저 토큰을 저장해 주세요"); return; }
+
+  const btn = document.getElementById("sendBtn");
+  btn.disabled = true;
+  btn.textContent = "전송 중";
+  try {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+
+    const names = Object.keys(state.threadFiles).sort();
+    const fileName = names.length ? names[names.length - 1] : `${ymd}-${pad(now.getHours())}${pad(now.getMinutes())}-me-chat.md`;
+    const existing = state.threadFiles[fileName];
+
+    let newContent, payload;
+    if (existing) {
+      newContent = existing.raw.trimEnd() + `\n\n### 나 · ${hm}\n${text}\n`;
+      payload = { message: `me: ${text.slice(0, 30)}`, content: b64Encode(newContent), sha: existing.sha };
+    } else {
+      newContent = `---\nrelated_decisions: [M-001]\n---\n\n### 나 · ${hm}\n${text}\n`;
+      payload = { message: `thread: ${fileName}`, content: b64Encode(newContent) };
+    }
+
+    await gh(`/contents/threads/${fileName}`, { method: "PUT", body: JSON.stringify(payload) });
+    input.value = "";
+    await refresh();
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  } catch (e) {
+    showToast(e.message || "전송 실패");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "전송";
+  }
+}
+
+async function deleteMessage(idx) {
+  const target = state.feed[idx];
+  if (!target || !target.file) return;
+  if (!confirm("이 메시지를 정말 삭제할까요?")) return;
+
+  const entry = state.threadFiles[target.file];
+  if (!entry) return;
+
+  const lines = entry.raw.split("\n");
+  const blocks = [];
+  let headerLines = [];
+  let cur = null;
+  let inFront = false, frontDone = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!frontDone && i === 0 && line.trim() === "---") { inFront = true; headerLines.push(line); continue; }
+    if (inFront) { headerLines.push(line); if (line.trim() === "---") { inFront = false; frontDone = true; } continue; }
+    const hm = line.trim().match(/^###\s+([^·|]+?)\s*(?:[·|]\s*(.+))?$/);
+    if (hm) {
+      if (cur) blocks.push(cur);
+      cur = { sender: hm[1].trim(), time: (hm[2] || "").trim(), raw: [line] };
+    } else if (cur) {
+      cur.raw.push(line);
+    } else {
+      headerLines.push(line);
+    }
+  }
+  if (cur) blocks.push(cur);
+
+  const kept = blocks.filter(b => {
+    const body = b.raw.slice(1).join("\n").trim();
+    return !(b.sender === target.sender && b.time === target.time && body === target.text);
+  });
+
+  try {
+    if (!kept.length) {
+      await gh(`/contents/threads/${target.file}`, {
+        method: "DELETE",
+        body: JSON.stringify({ message: `delete thread: ${target.file}`, sha: entry.sha }),
+      });
+    } else {
+      const rebuilt = headerLines.join("\n").trimEnd() + "\n\n" + kept.map(b => b.raw.join("\n").trimEnd()).join("\n\n") + "\n";
+      await gh(`/contents/threads/${target.file}`, {
+        method: "PUT",
+        body: JSON.stringify({ message: `delete message from ${target.file}`, content: b64Encode(rebuilt), sha: entry.sha }),
+      });
+    }
+    showToast("삭제했어요");
+    await refresh();
+  } catch (e) {
+    showToast(e.message || "삭제 실패");
+  }
+}
+
+function openTab(target) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === target));
+  ["chat", "reviews", "memory", "status", "settings"].forEach(id => {
+    document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+  });
+}
+
+document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => openTab(btn.dataset.tab)));
+document.getElementById("refreshBtn").addEventListener("click", refresh);
+document.getElementById("sendBtn").addEventListener("click", sendMessage);
+document.getElementById("draftInput").addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+
+document.getElementById("repoInput").value = cfg().repo;
+document.getElementById("tokenInput").value = cfg().token;
+document.getElementById("saveTokenBtn").addEventListener("click", () => {
+  localStorage.setItem("airoom_repo", document.getElementById("repoInput").value.trim() || "hoolahoof/ai-room");
+  localStorage.setItem("airoom_token", document.getElementById("tokenInput").value.trim());
+  openTab("chat");
+  refresh();
+});
+document.getElementById("clearTokenBtn").addEventListener("click", () => {
+  localStorage.removeItem("airoom_token");
+  document.getElementById("tokenInput").value = "";
+  state = { feed: [], reviews: [], memory: { pins: [], decisions: [] }, statuses: [], threadFiles: {} };
+  render();
+  showToast("토큰을 지웠어요");
+});
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+refresh();
+</script>
+</body>
+</html>
