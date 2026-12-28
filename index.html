@@ -276,10 +276,11 @@
   }
   body.not-chat .composer { display: none; }
   .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
-  .composer input {
-    flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px;
+  .composer textarea {
+    flex: 1; min-width: 0; height: 44px; max-height: 112px; border: 0; border-radius: 12px;
     background: var(--fill); color: var(--text); font-family: inherit;
-    font-size: 16px; padding: 0 14px; outline: none;
+    font-size: 16px; line-height: 1.4; padding: 11px 14px; outline: none;
+    resize: none; overflow-y: auto; display: block;
   }
   .send-btn {
     border: 0; height: 44px; padding: 0 16px; border-radius: 12px;
@@ -351,7 +352,7 @@
 
 <div class="composer" id="composer">
   <div class="composer-inner">
-    <input id="draftInput" name="ai_chat_draft_x" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 쓰기 (바로 전송돼요)">
+    <textarea id="draftInput" name="ai_chat_body" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 쓰기 (바로 전송돼요)"></textarea>
     <button type="button" id="sendBtn" class="send-btn">전송</button>
   </div>
 </div>
@@ -636,6 +637,7 @@ async function sendMessage() {
 
     await gh(`/contents/threads/${fileName}`, { method: "PUT", body: JSON.stringify(payload) });
     input.value = "";
+    input.style.height = "44px";
     await refresh();
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   } catch (e) {
@@ -763,7 +765,16 @@ async function hardRefresh() {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => openTab(btn.dataset.tab)));
 document.getElementById("refreshBtn").addEventListener("click", hardRefresh);
 document.getElementById("sendBtn").addEventListener("click", sendMessage);
-document.getElementById("draftInput").addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+document.getElementById("draftInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+document.getElementById("draftInput").addEventListener("input", e => {
+  e.target.style.height = "44px";
+  e.target.style.height = Math.min(e.target.scrollHeight, 112) + "px";
+});
 
 document.getElementById("repoInput").value = cfg().repo;
 document.getElementById("tokenInput").value = cfg().token;
