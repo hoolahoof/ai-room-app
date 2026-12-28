@@ -144,7 +144,10 @@
     width: 34px; height: 34px; border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
     font-size: 13px; font-weight: 700; color: #FFF; flex-shrink: 0;
+    overflow: hidden; background: #FFFFFF;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .06);
   }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av-dolsoe { background: var(--dolsoe); color: #191919; }
   .av-gildong { background: var(--gildong); }
   .av-claude { background: var(--claude); }
@@ -332,15 +335,20 @@
 
 <script>
 const LABEL = {
-  dolsoe: { name: "돌쇠 (피클)", short: "ㄷ", cls: "av-dolsoe" },
-  gildong: { name: "길동이 (뮤즈)", short: "ㄱ", cls: "av-gildong" },
-  claude: { name: "Claude Code", short: "C", cls: "av-claude" },
-  me: { name: "나", short: "나", cls: "" },
-  "나": { name: "나", short: "나", cls: "" },
-  "돌쇠": { name: "돌쇠 (피클)", short: "ㄷ", cls: "av-dolsoe" },
-  "길동이": { name: "길동이 (뮤즈)", short: "ㄱ", cls: "av-gildong" },
-  "클로드": { name: "Claude Code", short: "C", cls: "av-claude" },
+  dolsoe: { name: "돌쇠 (피클)", short: "ㄷ", cls: "av-dolsoe", img: "avatars/dolsoe.png" },
+  gildong: { name: "길동이 (뮤즈)", short: "ㄱ", cls: "av-gildong", img: "avatars/gildong.png" },
+  claude: { name: "Claude Code", short: "C", cls: "av-claude", img: "avatars/claude.png" },
+  me: { name: "나", short: "나", cls: "", img: "" },
+  "나": { name: "나", short: "나", cls: "", img: "" },
+  "돌쇠": { name: "돌쇠 (피클)", short: "ㄷ", cls: "av-dolsoe", img: "avatars/dolsoe.png" },
+  "길동이": { name: "길동이 (뮤즈)", short: "ㄱ", cls: "av-gildong", img: "avatars/gildong.png" },
+  "클로드": { name: "Claude Code", short: "C", cls: "av-claude", img: "avatars/claude.png" },
 };
+
+function avatarHtml(info) {
+  if (info.img) return `<div class="avatar"><img src="${info.img}" alt="${esc(info.name)}"></div>`;
+  return `<div class="avatar ${info.cls}">${esc(info.short)}</div>`;
+}
 
 let state = { feed: [], reviews: [], memory: { pins: [], decisions: [] }, statuses: [], threadFiles: {} };
 
@@ -459,7 +467,7 @@ function render() {
       if (isMe) {
         html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
       } else {
-        html += `<div class="msg"><div class="avatar ${info.cls}">${esc(info.short)}</div><div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
+        html += `<div class="msg">${avatarHtml(info)}<div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
       }
     });
     chatEl.innerHTML = html;
@@ -482,7 +490,7 @@ function render() {
   // Status
   document.getElementById("tab-status").innerHTML = state.statuses.map(s => {
     const info = LABEL[s.agent] || { name: s.agent, short: "?", cls: "av-system" };
-    return `<div class="card"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar ${info.cls}">${esc(info.short)}</div><div><h2>${esc(info.name)}</h2><div class="meta-line">${esc(s.updated_at || "기록 없음")} ${s.last_seen_sha ? "· " + esc(String(s.last_seen_sha).slice(0,7)) : ""}</div></div></div><div class="row-item">${esc(s.notes || "대기 중")}</div></div>`;
+    return `<div class="card"><div style="display:flex;align-items:center;gap:10px;">${avatarHtml(info)}<div><h2>${esc(info.name)}</h2><div class="meta-line">${esc(s.updated_at || "기록 없음")} ${s.last_seen_sha ? "· " + esc(String(s.last_seen_sha).slice(0,7)) : ""}</div></div></div><div class="row-item">${esc(s.notes || "대기 중")}</div></div>`;
   }).join("");
 }
 
