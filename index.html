@@ -666,8 +666,28 @@ function openTab(target) {
   });
 }
 
+async function hardRefresh() {
+  const btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>새로고침 중`;
+  try {
+    sessionStorage.setItem("airoom_reloaded", "1");
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+    }
+  } catch (e) {}
+  const url = new URL(location.href);
+  url.searchParams.set("r", String(Date.now()));
+  location.replace(url.toString());
+}
+
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => openTab(btn.dataset.tab)));
-document.getElementById("refreshBtn").addEventListener("click", refresh);
+document.getElementById("refreshBtn").addEventListener("click", hardRefresh);
 document.getElementById("sendBtn").addEventListener("click", sendMessage);
 document.getElementById("draftInput").addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
 
@@ -790,6 +810,16 @@ document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+
+if (sessionStorage.getItem("airoom_reloaded") === "1") {
+  sessionStorage.removeItem("airoom_reloaded");
+  if (location.search.includes("r=")) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete("r");
+    history.replaceState(null, "", clean.toString());
+  }
+}
+
 refresh();
 </script>
 </body>
