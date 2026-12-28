@@ -1,6 +1,6 @@
 {
-  "name": "ai-room 단톡",
-  "short_name": "ai-room",
+  "name": "AI톡",
+  "short_name": "AI톡",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#FFFFFF",
