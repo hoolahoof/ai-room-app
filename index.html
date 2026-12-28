@@ -542,13 +542,31 @@ function render() {
   }).join("");
 }
 
-async function refresh() {
+let lastRefreshAt = 0;
+let lastMainSha = "";
+
+async function refresh(silent = false) {
   if (!cfg().token) { render(); return; }
   const btn = document.getElementById("refreshBtn");
-  btn.disabled = true;
-  btn.innerHTML = `<span class="spinner"></span>불러오는 중`;
+  if (!silent) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span>불러오는 중`;
+  }
   try {
     const ts = Date.now();
+    if (silent) {
+      const head = await gh(`/commits/main?t=${ts}`);
+      if (head && head.sha && head.sha === lastMainSha) {
+        lastRefreshAt = Date.now();
+        return;
+      }
+      if (head && head.sha) lastMainSha = head.sha;
+    } else {
+      try {
+        const head = await gh(`/commits/main?t=${ts}`);
+        if (head && head.sha) lastMainSha = head.sha;
+      } catch (e) {}
+    }
     const statuses = [];
     for (const name of ["dolsoe", "gildong", "claude"]) {
       try {
@@ -597,13 +615,16 @@ async function refresh() {
     } catch (e) {}
 
     state = { feed, reviews, memory, statuses, threadFiles };
+    lastRefreshAt = Date.now();
     render();
-    showToast("최신 상태로 불러왔어요");
+    if (!silent) showToast("최신 상태로 불러왔어요");
   } catch (e) {
-    showToast(e.message || "불러오기 실패");
+    if (!silent) showToast(e.message || "불러오기 실패");
   } finally {
-    btn.disabled = false;
-    btn.textContent = "새로고침";
+    if (!silent) {
+      btn.disabled = false;
+      btn.textContent = "새로고침";
+    }
   }
 }
 
@@ -906,6 +927,17 @@ if (sessionStorage.getItem("airoom_reloaded") === "1") {
 }
 
 refresh();
+
+// Auto refresh every 1 minute while visible (0 AI tokens; GitHub REST only)
+const AUTO_REFRESH_MS = 60 * 1000;
+setInterval(() => {
+  if (document.visibilityState === "visible" && cfg().token) refresh(true);
+}, AUTO_REFRESH_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && cfg().token && Date.now() - lastRefreshAt >= AUTO_REFRESH_MS) {
+    refresh(true);
+  }
+});
 </script>
 </body>
 </html>
