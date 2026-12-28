@@ -270,8 +270,9 @@
     box-shadow: 0 -4px 20px rgb(0 0 0 / .06);
   }
   body.kb-open .composer {
-    bottom: 0;
-    padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+    bottom: var(--kb-offset, 0px);
+    padding: 8px 12px;
+    box-shadow: 0 -1px 0 var(--fill);
   }
   body.not-chat .composer { display: none; }
   .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
@@ -350,7 +351,7 @@
 
 <div class="composer" id="composer">
   <div class="composer-inner">
-    <input id="draftInput" type="text" placeholder="메시지 쓰기 (바로 전송돼요)">
+    <input id="draftInput" name="ai_chat_draft_x" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 쓰기 (바로 전송돼요)">
     <button type="button" id="sendBtn" class="send-btn">전송</button>
   </div>
 </div>
@@ -711,8 +712,27 @@ function openTab(target) {
 }
 
 const draftEl = document.getElementById("draftInput");
-draftEl.addEventListener("focus", () => document.body.classList.add("kb-open"));
-draftEl.addEventListener("blur", () => document.body.classList.remove("kb-open"));
+function syncKeyboardOffset() {
+  if (!window.visualViewport) return;
+  const vv = window.visualViewport;
+  const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  document.documentElement.style.setProperty("--kb-offset", `${Math.round(kb)}px`);
+  if (kb > 80) document.body.classList.add("kb-open");
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncKeyboardOffset);
+  window.visualViewport.addEventListener("scroll", syncKeyboardOffset);
+}
+draftEl.addEventListener("focus", () => {
+  document.body.classList.add("kb-open");
+  syncKeyboardOffset();
+  setTimeout(syncKeyboardOffset, 120);
+  setTimeout(syncKeyboardOffset, 300);
+});
+draftEl.addEventListener("blur", () => {
+  document.body.classList.remove("kb-open");
+  document.documentElement.style.setProperty("--kb-offset", "0px");
+});
 document.addEventListener("pointerdown", e => {
   const active = document.activeElement;
   if (!active || (active.tagName !== "INPUT" && active.tagName !== "TEXTAREA")) return;
