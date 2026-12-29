@@ -185,6 +185,81 @@
     border-radius: 999px;
     margin: 4px 0 2px;
   }
+  .date-divider {
+    align-self: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: rgb(0 0 0 / .06);
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin: 12px 0 6px;
+    letter-spacing: -0.01em;
+  }
+  @media (prefers-color-scheme: dark) {
+    .date-divider {
+      background: rgb(255 255 255 / .1);
+    }
+  }
+  @media (min-width: 768px) {
+    body {
+      background: #EAECEF;
+    }
+    .shell {
+      max-width: 840px;
+      background: var(--ground);
+      box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 12px 40px rgb(0 0 0 / .08);
+    }
+    header {
+      padding: 16px 24px 12px;
+      border-bottom: 1px solid var(--fill);
+    }
+    main {
+      padding: 12px 24px 20px;
+    }
+    .chat-list {
+      gap: 12px;
+    }
+    .msg {
+      max-width: 72%;
+    }
+    .bubble {
+      font-size: 14.5px;
+      line-height: 1.55;
+      padding: 10px 14px;
+    }
+    .composer {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      border-top: 1px solid var(--fill);
+      border-left: 1px solid rgb(0 0 0 / .06);
+      border-right: 1px solid rgb(0 0 0 / .06);
+    }
+    .composer-inner {
+      max-width: 100%;
+    }
+    .tabs {
+      max-width: 840px;
+      border-left: 1px solid rgb(0 0 0 / .06);
+      border-right: 1px solid rgb(0 0 0 / .06);
+    }
+    .decision-card {
+      max-width: 640px;
+      align-self: center;
+      width: 100%;
+    }
+  }
+  @media (min-width: 768px) and (prefers-color-scheme: dark) {
+    body { background: #0A0B0E; }
+    .shell {
+      box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 12px 40px rgb(0 0 0 / .35);
+    }
+    .composer, .tabs {
+      border-left-color: rgb(255 255 255 / .08);
+      border-right-color: rgb(255 255 255 / .08);
+    }
+  }
   .msg { display: flex; gap: 8px; align-items: flex-start; max-width: 90%; }
   .msg.me { align-self: flex-end; flex-direction: row-reverse; }
   .avatar {
@@ -697,19 +772,31 @@ function render() {
   } else if (!state.feed.length) {
     chatEl.innerHTML = `<div class="empty">아직 대화가 없어요. 아래에서 첫 메시지를 보내 보세요!</div>`;
   } else {
-    let html = "", lastThread = "";
+    const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+    const fmtDateKo = (iso) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return iso || "";
+      const d = new Date(`${iso}T12:00:00Z`);
+      const wd = WEEKDAYS[d.getUTCDay()];
+      return `${Number(m[1])}년 ${Number(m[2])}월 ${Number(m[3])}일 ${wd}요일`;
+    };
+    let html = "", lastDate = "";
     state.feed.forEach((m, idx) => {
-      if (m.thread !== lastThread) {
-        html += `<div class="tag-row">${esc(m.thread)}</div>`;
-        lastThread = m.thread;
+      const sk = String(m.sortKey || "");
+      const msgDate = sk.slice(0, 10);
+      const hmMatch = sk.match(/(\d{2}:\d{2})$/) || String(m.time || "").match(/(\d{1,2}:\d{2})/);
+      const displayTime = hmMatch ? hmMatch[1] : (m.time || "");
+      if (msgDate && msgDate !== lastDate) {
+        html += `<div class="date-divider">${esc(fmtDateKo(msgDate))}</div>`;
+        lastDate = msgDate;
       }
       const key = String(m.sender || "").toLowerCase();
       const isMe = key === "me" || m.sender === "나";
       const info = LABEL[key] || LABEL[m.sender] || { name: m.sender, short: "?", cls: "av-system" };
       if (isMe) {
-        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
+        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(displayTime)}</div></div></div></div></div>`;
       } else {
-        html += `<div class="msg">${avatarHtml(info)}<div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(m.time)}</div></div></div></div></div>`;
+        html += `<div class="msg">${avatarHtml(info)}<div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(displayTime)}</div></div></div></div></div>`;
       }
     });
     chatEl.innerHTML = html;
