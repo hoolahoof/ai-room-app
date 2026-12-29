@@ -462,11 +462,13 @@ async function gh(path, opts = {}) {
   const { repo, token } = cfg();
   if (!token) throw new Error("설정 탭에서 GitHub 토큰을 먼저 넣어 주세요");
   const res = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+    cache: "no-store",
     ...opts,
     headers: {
       "Authorization": `Bearer ${token}`,
       "Accept": "application/vnd.github+json",
       "Content-Type": "application/json",
+      "Cache-Control": "no-cache",
       ...(opts.headers || {}),
     },
   });
@@ -622,17 +624,15 @@ async function refresh(silent = false) {
 
     const feed = [];
     const threadFiles = {};
-    try {
-      const list = await gh(`/contents/threads?t=${ts}`);
-      const mdFiles = list.filter(x => x.name.endsWith(".md")).sort((a, b) => a.name.localeCompare(b.name));
-      for (const item of mdFiles) {
-        const f = await gh(`/contents/threads/${item.name}?t=${ts}`);
-        const raw = b64Decode(f.content);
-        threadFiles[item.name] = { sha: f.sha, raw };
-        const msgs = parseThreadMessages(item.name, raw);
-        msgs.forEach(m => feed.push({ ...m, thread: item.name.replace(/\.md$/, "") }));
-      }
-    } catch (e) {}
+    const list = await gh(`/contents/threads?ref=main&t=${ts}`);
+    const mdFiles = list.filter(x => x.name.endsWith(".md")).sort((a, b) => a.name.localeCompare(b.name));
+    for (const item of mdFiles) {
+      const f = await gh(`/contents/threads/${item.name}?ref=main&t=${ts}`);
+      const raw = b64Decode(f.content);
+      threadFiles[item.name] = { sha: f.sha, raw };
+      const msgs = parseThreadMessages(item.name, raw);
+      msgs.forEach(m => feed.push({ ...m, thread: item.name.replace(/\.md$/, "") }));
+    }
 
     const reviews = [];
     try {
@@ -650,7 +650,7 @@ async function refresh(silent = false) {
       hasInitialScrolled = true;
       scrollToLatest();
     }
-    if (!silent) showToast("최신 상태로 불러왔어요");
+    if (!silent) showToast(`최신 상태 (${feed.length}건)`);
   } catch (e) {
     if (!silent) showToast(e.message || "불러오기 실패");
   } finally {
