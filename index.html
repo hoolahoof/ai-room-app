@@ -1075,13 +1075,25 @@ async function refresh(silent = false, showOverlay = true) {
     const threadFiles = {};
     const list = await gh(`/contents/threads?ref=main&t=${ts}`);
     const mdFiles = list.filter(x => x.name.endsWith(".md")).sort((a, b) => a.name.localeCompare(b.name));
+    let seq = 0;
     for (const item of mdFiles) {
       const f = await gh(`/contents/threads/${item.name}?ref=main&t=${ts}`);
       const raw = b64Decode(f.content);
       threadFiles[item.name] = { sha: f.sha, raw };
+      const dm = item.name.match(/^(\d{4})(\d{2})(\d{2})-/);
+      const baseDate = dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : "1970-01-01";
+      let lastKey = `${baseDate} 00:00`;
       const msgs = parseThreadMessages(item.name, raw);
-      msgs.forEach(m => feed.push({ ...m, thread: item.name.replace(/\.md$/, "") }));
+      msgs.forEach(m => {
+        const tm = (m.time || "").trim();
+        const full = tm.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+        const hm = tm.match(/^(\d{1,2}):(\d{2})/);
+        if (full) lastKey = `${full[1]} ${full[2]}`;
+        else if (hm) lastKey = `${baseDate} ${hm[1].padStart(2, "0")}:${hm[2]}`;
+        feed.push({ ...m, thread: item.name.replace(/\.md$/, ""), sortKey: lastKey, sortSeq: seq++ });
+      });
     }
+    feed.sort((a, b) => a.sortKey.localeCompare(b.sortKey) || (a.sortSeq - b.sortSeq));
 
     const reviews = [];
     try {
