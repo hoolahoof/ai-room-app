@@ -1081,15 +1081,33 @@ async function refresh(silent = false, showOverlay = true) {
       const raw = b64Decode(f.content);
       threadFiles[item.name] = { sha: f.sha, raw };
       const dm = item.name.match(/^(\d{4})(\d{2})(\d{2})-/);
-      const baseDate = dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : "1970-01-01";
-      let lastKey = `${baseDate} 00:00`;
+      let curDate = dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : "1970-01-01";
+      let prevMin = null;
+      let lastKey = `${curDate} 00:00`;
+      const addDays = (iso, n) => {
+        const d = new Date(`${iso}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + n);
+        return d.toISOString().slice(0, 10);
+      };
       const msgs = parseThreadMessages(item.name, raw);
       msgs.forEach(m => {
         const tm = (m.time || "").trim();
-        const full = tm.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+        const full = tm.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/);
         const hm = tm.match(/^(\d{1,2}):(\d{2})/);
-        if (full) lastKey = `${full[1]} ${full[2]}`;
-        else if (hm) lastKey = `${baseDate} ${hm[1].padStart(2, "0")}:${hm[2]}`;
+        if (full) {
+          curDate = full[1];
+          const hh = full[2].padStart(2, "0");
+          prevMin = Number(hh) * 60 + Number(full[3]);
+          lastKey = `${curDate} ${hh}:${full[3]}`;
+        } else if (hm) {
+          const hh = hm[1].padStart(2, "0");
+          const curMin = Number(hh) * 60 + Number(hm[2]);
+          if (prevMin !== null && curMin + 180 < prevMin) {
+            curDate = addDays(curDate, 1);
+          }
+          prevMin = curMin;
+          lastKey = `${curDate} ${hh}:${hm[2]}`;
+        }
         feed.push({ ...m, thread: item.name.replace(/\.md$/, ""), sortKey: lastKey, sortSeq: seq++ });
       });
     }
