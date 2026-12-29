@@ -639,13 +639,13 @@ function hideLoading() {
   if (el) el.classList.remove("show");
 }
 
-async function refresh(silent = false) {
+async function refresh(silent = false, showOverlay = true) {
   if (!cfg().token) { render(); return; }
   const btn = document.getElementById("refreshBtn");
   if (!silent) {
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner"></span>불러오는 중`;
-    showLoading("대화 불러오는 중...");
+    if (showOverlay) showLoading("대화 불러오는 중...");
   }
   try {
     const ts = Date.now();
@@ -1081,7 +1081,7 @@ document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
       ptrText.innerHTML = `<span class="spinner"></span>새로고침 중...`;
       const minWait = new Promise(r => setTimeout(r, 600));
       try {
-        await Promise.all([refresh(false), minWait]);
+        await Promise.all([refresh(false, false), minWait]);
       } finally {
         busy = false;
         setTimeout(() => {
