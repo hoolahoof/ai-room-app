@@ -338,6 +338,73 @@
     opacity: 0 !important;
     pointer-events: none !important;
   }
+  .decision-wrap { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .decision-card {
+    background: var(--card);
+    border: 1.5px solid rgb(0 122 255 / .28);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 4px 16px rgb(0 122 255 / .08);
+  }
+  .decision-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--key);
+    background: rgb(0 122 255 / .1);
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .decision-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 0 0 4px; }
+  .decision-summary { font-size: 12.5px; color: var(--sub); line-height: 1.45; margin-bottom: 10px; }
+  .decision-q { margin-top: 10px; }
+  .decision-q-label { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .decision-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .decision-opt {
+    border: 1px solid rgb(0 0 0 / .1);
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .14s ease;
+  }
+  .decision-opt.selected {
+    background: var(--key);
+    border-color: var(--key);
+    color: var(--on-key);
+  }
+  .decision-memo {
+    width: 100%;
+    margin-top: 10px;
+    height: 38px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    padding: 0 12px;
+    outline: none;
+  }
+  .decision-submit {
+    width: 100%;
+    margin-top: 10px;
+    height: 40px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--key);
+    color: var(--on-key);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .decision-submit:disabled { opacity: .45; cursor: default; }
   .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
   .composer textarea {
     flex: 1; min-width: 0; height: 44px; max-height: 112px; border: 0; border-radius: 12px;
@@ -632,6 +699,36 @@ function render() {
     bindBubbleActions(chatEl);
   }
 
+  // Pending decision cards at bottom of chat
+  if (cfg().token && state.decisions && Array.isArray(state.decisions.items)) {
+    const pendingItems = state.decisions.items.filter(it => it && it.status === "pending");
+    if (pendingItems.length) {
+      const wrap = document.createElement("div");
+      wrap.className = "decision-wrap";
+      wrap.innerHTML = pendingItems.map(it => {
+        const qs = (it.questions || []).map(q => {
+          const cur = (decisionDrafts[it.id] && decisionDrafts[it.id][q.key]) || "";
+          const opts = (q.options || []).map(o =>
+            `<button type="button" class="decision-opt ${cur === o.id ? "selected" : ""}" data-did="${esc(it.id)}" data-qkey="${esc(q.key)}" data-oid="${esc(o.id)}">${esc(o.label)}</button>`
+          ).join("");
+          return `<div class="decision-q"><div class="decision-q-label">${esc(q.label)}</div><div class="decision-opts">${opts}</div></div>`;
+        }).join("");
+        const memoVal = (decisionMemos[it.id] || "");
+        const allPicked = (it.questions || []).every(q => decisionDrafts[it.id] && decisionDrafts[it.id][q.key]);
+        return `<div class="decision-card" data-did="${esc(it.id)}">
+          <div class="decision-badge">결정 필요</div>
+          <div class="decision-title">${esc(it.title)}</div>
+          ${it.summary ? `<div class="decision-summary">${esc(it.summary)}</div>` : ""}
+          ${qs}
+          <input type="text" class="decision-memo" data-did="${esc(it.id)}" placeholder="한 줄 메모 (선택)" value="${esc(memoVal)}" autocomplete="off" />
+          <button type="button" class="decision-submit" data-submit-did="${esc(it.id)}" ${allPicked ? "" : "disabled"}>선택 결과 보내기</button>
+        </div>`;
+      }).join("");
+      chatEl.appendChild(wrap);
+      bindDecisionCards(wrap);
+    }
+  }
+
   // Reviews
   document.getElementById("tab-reviews").innerHTML = state.reviews.length
     ? state.reviews.map(r => {
@@ -657,6 +754,116 @@ let lastMainSha = "";
 let hasInitialScrolled = false;
 let prevFeedCount = 0;
 let unreadNewCount = 0;
+let decisionsSha = "";
+const decisionDrafts = {};
+const decisionMemos = {};
+
+function bindDecisionCards(wrap) {
+  wrap.querySelectorAll(".decision-opt").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const did = btn.dataset.did, qkey = btn.dataset.qkey, oid = btn.dataset.oid;
+      if (!decisionDrafts[did]) decisionDrafts[did] = {};
+      decisionDrafts[did][qkey] = oid;
+      const card = btn.closest(".decision-card");
+      card.querySelectorAll(`.decision-opt[data-qkey="${CSS.escape(qkey)}"]`).forEach(el => {
+        el.classList.toggle("selected", el.dataset.oid === oid);
+      });
+      const item = (state.decisions?.items || []).find(x => x.id === did);
+      const submitBtn = card.querySelector(".decision-submit");
+      if (item && submitBtn) {
+        submitBtn.disabled = !(item.questions || []).every(q => decisionDrafts[did] && decisionDrafts[did][q.key]);
+      }
+    });
+  });
+  wrap.querySelectorAll(".decision-memo").forEach(inp => {
+    inp.addEventListener("input", () => { decisionMemos[inp.dataset.did] = inp.value; });
+  });
+  wrap.querySelectorAll(".decision-submit").forEach(btn => {
+    btn.addEventListener("click", () => submitDecision(btn.dataset.submitDid, btn));
+  });
+}
+
+async function submitDecision(did, btn) {
+  const item = (state.decisions?.items || []).find(x => x.id === did);
+  if (!item) return;
+  const picks = decisionDrafts[did] || {};
+  const memo = (decisionMemos[did] || "").trim();
+  const lines = (item.questions || []).map(q => {
+    const chosen = (q.options || []).find(o => o.id === picks[q.key]);
+    return `- ${q.label}: ${chosen ? chosen.label : picks[q.key]}`;
+  });
+  if (memo) lines.push(`- 메모: ${memo}`);
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const stamp = `${hh}:${mm}`;
+  const msgBody = `[결정] ${item.title}\n${lines.join("\n")}`;
+
+  btn.disabled = true;
+  btn.textContent = "보내는 중...";
+  showLoading("결정 전송 중...");
+  try {
+    // 1. Append to target thread markdown
+    const threadPath = item.thread || "threads/20261229-0907-dolsoe-core-erp-sync.md";
+    const fileName = threadPath.split("/").pop();
+    const tObj = await gh(`/contents/${threadPath}?ref=main&t=${Date.now()}`);
+    const oldRaw = b64Decode(tObj.content);
+    const updatedRaw = `${oldRaw.trimEnd()}\n\n### 나 · ${stamp}\n${msgBody}\n`;
+    const putThread = await gh(`/contents/${threadPath}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        message: `me: [결정] ${item.title}`,
+        content: b64Encode(updatedRaw),
+        sha: tObj.sha,
+      }),
+    });
+    if (putThread?.commit?.sha) lastMainSha = putThread.commit.sha;
+
+    // 2. Mark item resolved in decisions/pending.json
+    const dObj = await gh(`/contents/decisions/pending.json?ref=main&t=${Date.now()}`);
+    const dJson = JSON.parse(b64Decode(dObj.content));
+    const target = (dJson.items || []).find(x => x.id === did);
+    if (target) {
+      target.status = "resolved";
+      target.resolved_at = now.toISOString();
+      target.answers = picks;
+      if (memo) target.memo = memo;
+    }
+    dJson.updated_at = now.toISOString();
+    const putDec = await gh(`/contents/decisions/pending.json`, {
+      method: "PUT",
+      body: JSON.stringify({
+        message: `me: resolve decision ${did}`,
+        content: b64Encode(JSON.stringify(dJson, null, 2) + "\n"),
+        sha: dObj.sha,
+      }),
+    });
+    if (putDec?.commit?.sha) lastMainSha = putDec.commit.sha;
+
+    // 3. Optimistic local update
+    state.threadFiles[fileName] = { sha: putThread?.content?.sha || tObj.sha, raw: updatedRaw };
+    state.feed.push({
+      sender: "나",
+      time: stamp,
+      text: msgBody,
+      file: fileName,
+      thread: fileName.replace(/\.md$/, ""),
+    });
+    state.decisions = dJson;
+    delete decisionDrafts[did];
+    delete decisionMemos[did];
+    prevFeedCount = state.feed.length;
+    render();
+    scrollToLatest(true);
+    showToast("결정 보냈어요! 5분 안에 착수해요");
+  } catch (e) {
+    showToast(e.message || "결정 전송 실패");
+    btn.disabled = false;
+    btn.textContent = "선택 결과 보내기";
+  } finally {
+    hideLoading();
+  }
+}
 
 function isNearBottom(threshold = 120) {
   const st = Math.max(0, window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0);
@@ -772,9 +979,16 @@ async function refresh(silent = false, showOverlay = true) {
       }
     } catch (e) {}
 
+    let decisions = { items: [] };
+    try {
+      const df = await gh(`/contents/decisions/pending.json?ref=main&t=${ts}`);
+      decisionsSha = df.sha || "";
+      decisions = JSON.parse(b64Decode(df.content));
+    } catch (e) {}
+
     const wasNearBottom = isNearBottom(140);
     const addedCount = hasInitialScrolled && feed.length > prevFeedCount ? (feed.length - prevFeedCount) : 0;
-    state = { feed, reviews, memory, statuses, threadFiles };
+    state = { feed, reviews, memory, statuses, threadFiles, decisions };
     lastRefreshAt = Date.now();
     render();
     if (!silent && !hasInitialScrolled) {
