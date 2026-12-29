@@ -116,22 +116,22 @@
   .ptr {
     position: fixed;
     left: 50%;
-    top: calc(env(safe-area-inset-top) + 4px);
-    transform: translate(-50%, -64px);
-    z-index: 30;
-    height: 34px;
-    padding: 0 14px;
+    top: calc(env(safe-area-inset-top) + 58px);
+    transform: translate(-50%, -18px) scale(.92);
+    z-index: 40;
+    height: 36px;
+    padding: 0 15px;
     border-radius: 999px;
-    background: var(--card);
-    color: var(--text);
-    box-shadow: 0 4px 16px rgb(0 0 0 / .14);
+    background: var(--key);
+    color: var(--on-key);
+    box-shadow: 0 6px 20px rgb(0 0 0 / .22);
     display: inline-flex;
     align-items: center;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     pointer-events: none;
     opacity: 0;
-    transition: transform 180ms ease-out, opacity 180ms ease-out;
+    transition: transform 160ms ease-out, opacity 160ms ease-out;
   }
   .ptr.pulling { transition: none; }
   .ptr.show { opacity: 1; }
@@ -950,29 +950,30 @@ document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
 (() => {
   const ptr = document.getElementById("ptr");
   const ptrText = document.getElementById("ptrText");
-  const THRESHOLD = 68;
+  const THRESHOLD = 52;
   let startY = 0, pulling = false, triggered = false, busy = false;
+  const getScrollTop = () => Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0);
 
   document.addEventListener("touchstart", e => {
     if (busy || e.touches.length !== 1) return;
-    if (window.scrollY > 2) return;
-    if (document.getElementById("actionSheet").classList.contains("show")) return;
+    if (e.target.closest("#composer") || e.target.closest("#actionSheet")) return;
+    if (getScrollTop() > 4) return;
     startY = e.touches[0].clientY;
     pulling = true;
     triggered = false;
   }, { passive: true });
 
   document.addEventListener("touchmove", e => {
-    if (!pulling || busy) return;
+    if (!pulling || busy || !e.touches.length) return;
     const dy = e.touches[0].clientY - startY;
-    if (dy <= 0 || window.scrollY > 2) {
+    if (dy <= 6 || getScrollTop() > 4) {
       ptr.classList.remove("show", "pulling");
-      ptr.style.transform = "translate(-50%, -64px)";
+      ptr.style.transform = "translate(-50%, -18px) scale(.92)";
       return;
     }
-    const dist = Math.min(dy * 0.55, 86);
+    const dist = Math.min(dy * 0.45, 34);
     ptr.classList.add("show", "pulling");
-    ptr.style.transform = `translate(-50%, ${dist - 50}px)`;
+    ptr.style.transform = `translate(-50%, ${dist}px) scale(1)`;
     if (dy >= THRESHOLD) {
       triggered = true;
       ptrText.textContent = "놓으면 새로고침";
@@ -989,20 +990,20 @@ document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
     if (triggered && !busy) {
       busy = true;
       ptr.classList.add("show");
-      ptr.style.transform = "translate(-50%, 10px)";
-      ptrText.innerHTML = `<span class="spinner"></span>불러오는 중`;
+      ptr.style.transform = "translate(-50%, 10px) scale(1)";
+      ptrText.innerHTML = `<span class="spinner"></span>새로고침 중...`;
       try {
         await refresh(false);
       } finally {
         busy = false;
         setTimeout(() => {
           ptr.classList.remove("show");
-          ptr.style.transform = "translate(-50%, -64px)";
-        }, 250);
+          ptr.style.transform = "translate(-50%, -18px) scale(.92)";
+        }, 300);
       }
     } else {
       ptr.classList.remove("show");
-      ptr.style.transform = "translate(-50%, -64px)";
+      ptr.style.transform = "translate(-50%, -18px) scale(.92)";
     }
   };
   document.addEventListener("touchend", end, { passive: true });
