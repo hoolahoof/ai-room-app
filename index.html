@@ -468,7 +468,6 @@ async function gh(path, opts = {}) {
       "Authorization": `Bearer ${token}`,
       "Accept": "application/vnd.github+json",
       "Content-Type": "application/json",
-      "Cache-Control": "no-cache",
       ...(opts.headers || {}),
     },
   });
@@ -1009,14 +1008,15 @@ document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
       ptr.classList.add("show");
       ptr.style.transform = "translate(-50%, 10px) scale(1)";
       ptrText.innerHTML = `<span class="spinner"></span>새로고침 중...`;
+      const minWait = new Promise(r => setTimeout(r, 600));
       try {
-        await refresh(false);
+        await Promise.all([refresh(false), minWait]);
       } finally {
         busy = false;
         setTimeout(() => {
           ptr.classList.remove("show");
           ptr.style.transform = "translate(-50%, -18px) scale(.92)";
-        }, 300);
+        }, 250);
       }
     } else {
       ptr.classList.remove("show");
