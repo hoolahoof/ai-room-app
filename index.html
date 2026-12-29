@@ -1144,10 +1144,22 @@ async function refresh(silent = false, showOverlay = true) {
   }
 }
 
+function autoMention(text) {
+  const tags = [];
+  if (/(^|[\s,.!?])돌쇠(야|이|님|가|는|도|랑)?($|[\s,.!?])/.test(text) && !/@돌쇠/.test(text)) {
+    tags.push("@돌쇠");
+  }
+  if (/(^|[\s,.!?])길동(아|이|님|가|는|도|랑)?($|[\s,.!?])/.test(text) && !/@길동이/.test(text)) {
+    tags.push("@길동이");
+  }
+  return tags.length ? `${tags.join(" ")} ${text}` : text;
+}
+
 async function sendMessage() {
   const input = document.getElementById("draftInput");
-  const text = input.value.trim();
-  if (!text) return;
+  const rawText = input.value.trim();
+  if (!rawText) return;
+  const text = autoMention(rawText);
   if (!cfg().token) { openTab("settings"); showToast("먼저 토큰을 저장해 주세요"); return; }
 
   const btn = document.getElementById("sendBtn");
