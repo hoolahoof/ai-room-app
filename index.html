@@ -405,6 +405,23 @@
     cursor: pointer;
   }
   .decision-submit:disabled { opacity: .45; cursor: default; }
+  .decision-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .decision-nav { display: inline-flex; align-items: center; gap: 6px; }
+  .decision-nav-btn {
+    border: 0; background: var(--fill); color: var(--text);
+    height: 26px; padding: 0 9px; border-radius: 999px;
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .decision-nav-btn:disabled { opacity: .35; cursor: default; }
+  .decision-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .decision-actions .decision-submit { flex: 1; margin-top: 0; }
+  .decision-defer {
+    height: 40px; padding: 0 14px; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--sub);
+    font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .decision-defer:disabled { opacity: .45; cursor: default; }
   .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
   .composer textarea {
     flex: 1; min-width: 0; height: 44px; max-height: 112px; border: 0; border-radius: 12px;
@@ -699,31 +716,45 @@ function render() {
     bindBubbleActions(chatEl);
   }
 
-  // Pending decision cards at bottom of chat
+  // Single pending decision card with prev/next + defer
   if (cfg().token && state.decisions && Array.isArray(state.decisions.items)) {
     const pendingItems = state.decisions.items.filter(it => it && it.status === "pending");
     if (pendingItems.length) {
+      if (decisionIndex >= pendingItems.length) decisionIndex = pendingItems.length - 1;
+      if (decisionIndex < 0) decisionIndex = 0;
+      const it = pendingItems[decisionIndex];
+      const total = pendingItems.length;
       const wrap = document.createElement("div");
       wrap.className = "decision-wrap";
-      wrap.innerHTML = pendingItems.map(it => {
-        const qs = (it.questions || []).map(q => {
-          const cur = (decisionDrafts[it.id] && decisionDrafts[it.id][q.key]) || "";
-          const opts = (q.options || []).map(o =>
-            `<button type="button" class="decision-opt ${cur === o.id ? "selected" : ""}" data-did="${esc(it.id)}" data-qkey="${esc(q.key)}" data-oid="${esc(o.id)}">${esc(o.label)}</button>`
-          ).join("");
-          return `<div class="decision-q"><div class="decision-q-label">${esc(q.label)}</div><div class="decision-opts">${opts}</div></div>`;
-        }).join("");
-        const memoVal = (decisionMemos[it.id] || "");
-        const allPicked = (it.questions || []).every(q => decisionDrafts[it.id] && decisionDrafts[it.id][q.key]);
-        return `<div class="decision-card" data-did="${esc(it.id)}">
-          <div class="decision-badge">결정 필요</div>
-          <div class="decision-title">${esc(it.title)}</div>
-          ${it.summary ? `<div class="decision-summary">${esc(it.summary)}</div>` : ""}
-          ${qs}
-          <input type="text" class="decision-memo" data-did="${esc(it.id)}" placeholder="한 줄 메모 (선택)" value="${esc(memoVal)}" autocomplete="off" />
-          <button type="button" class="decision-submit" data-submit-did="${esc(it.id)}" ${allPicked ? "" : "disabled"}>선택 결과 보내기</button>
-        </div>`;
+      const qs = (it.questions || []).map(q => {
+        const cur = (decisionDrafts[it.id] && decisionDrafts[it.id][q.key]) || "";
+        const opts = (q.options || []).map(o =>
+          `<button type="button" class="decision-opt ${cur === o.id ? "selected" : ""}" data-did="${esc(it.id)}" data-qkey="${esc(q.key)}" data-oid="${esc(o.id)}">${esc(o.label)}</button>`
+        ).join("");
+        return `<div class="decision-q"><div class="decision-q-label">${esc(q.label)}</div><div class="decision-opts">${opts}</div></div>`;
       }).join("");
+      const memoVal = (decisionMemos[it.id] || "");
+      const allPicked = (it.questions || []).every(q => decisionDrafts[it.id] && decisionDrafts[it.id][q.key]);
+      const navHtml = total > 1
+        ? `<div class="decision-nav">
+            <button type="button" class="decision-nav-btn" id="decPrevBtn" ${decisionIndex <= 0 ? "disabled" : ""}>‹ 이전</button>
+            <button type="button" class="decision-nav-btn" id="decNextBtn" ${decisionIndex >= total - 1 ? "disabled" : ""}>다음 ›</button>
+           </div>`
+        : "";
+      wrap.innerHTML = `<div class="decision-card" data-did="${esc(it.id)}">
+        <div class="decision-head">
+          <div class="decision-badge" style="margin-bottom:0;">결정 필요 ${decisionIndex + 1} / ${total}</div>
+          ${navHtml}
+        </div>
+        <div class="decision-title">${esc(it.title)}</div>
+        ${it.summary ? `<div class="decision-summary">${esc(it.summary)}</div>` : ""}
+        ${qs}
+        <input type="text" class="decision-memo" data-did="${esc(it.id)}" placeholder="한 줄 메모 (선택)" value="${esc(memoVal)}" autocomplete="off" />
+        <div class="decision-actions">
+          <button type="button" class="decision-defer" data-defer-did="${esc(it.id)}">보류</button>
+          <button type="button" class="decision-submit" data-submit-did="${esc(it.id)}" ${allPicked ? "" : "disabled"}>선택 결과 보내기</button>
+        </div>
+      </div>`;
       chatEl.appendChild(wrap);
       bindDecisionCards(wrap);
     }
@@ -755,10 +786,15 @@ let hasInitialScrolled = false;
 let prevFeedCount = 0;
 let unreadNewCount = 0;
 let decisionsSha = "";
+let decisionIndex = 0;
 const decisionDrafts = {};
 const decisionMemos = {};
 
 function bindDecisionCards(wrap) {
+  const prevBtn = wrap.querySelector("#decPrevBtn");
+  const nextBtn = wrap.querySelector("#decNextBtn");
+  if (prevBtn) prevBtn.addEventListener("click", () => { decisionIndex = Math.max(0, decisionIndex - 1); render(); });
+  if (nextBtn) nextBtn.addEventListener("click", () => { decisionIndex += 1; render(); });
   wrap.querySelectorAll(".decision-opt").forEach(btn => {
     btn.addEventListener("click", () => {
       const did = btn.dataset.did, qkey = btn.dataset.qkey, oid = btn.dataset.oid;
@@ -778,9 +814,86 @@ function bindDecisionCards(wrap) {
   wrap.querySelectorAll(".decision-memo").forEach(inp => {
     inp.addEventListener("input", () => { decisionMemos[inp.dataset.did] = inp.value; });
   });
+  wrap.querySelectorAll(".decision-defer").forEach(btn => {
+    btn.addEventListener("click", () => deferDecision(btn.dataset.deferDid, btn));
+  });
   wrap.querySelectorAll(".decision-submit").forEach(btn => {
     btn.addEventListener("click", () => submitDecision(btn.dataset.submitDid, btn));
   });
+}
+
+async function deferDecision(did, btn) {
+  const item = (state.decisions?.items || []).find(x => x.id === did);
+  if (!item) return;
+  const memo = (decisionMemos[did] || "").trim();
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const stamp = `${hh}:${mm}`;
+  const msgBody = memo
+    ? `[보류] ${item.title}\n- 메모: ${memo}`
+    : `[보류] ${item.title}`;
+
+  btn.disabled = true;
+  btn.textContent = "보류 중...";
+  showLoading("보류 처리 중...");
+  try {
+    const threadPath = item.thread || "threads/20261229-0907-dolsoe-core-erp-sync.md";
+    const fileName = threadPath.split("/").pop();
+    const tObj = await gh(`/contents/${threadPath}?ref=main&t=${Date.now()}`);
+    const oldRaw = b64Decode(tObj.content);
+    const updatedRaw = `${oldRaw.trimEnd()}\n\n### 나 · ${stamp}\n${msgBody}\n`;
+    const putThread = await gh(`/contents/${threadPath}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        message: `me: [보류] ${item.title}`,
+        content: b64Encode(updatedRaw),
+        sha: tObj.sha,
+      }),
+    });
+    if (putThread?.commit?.sha) lastMainSha = putThread.commit.sha;
+
+    const dObj = await gh(`/contents/decisions/pending.json?ref=main&t=${Date.now()}`);
+    const dJson = JSON.parse(b64Decode(dObj.content));
+    const target = (dJson.items || []).find(x => x.id === did);
+    if (target) {
+      target.status = "deferred";
+      target.deferred_at = now.toISOString();
+      if (memo) target.memo = memo;
+    }
+    dJson.updated_at = now.toISOString();
+    const putDec = await gh(`/contents/decisions/pending.json`, {
+      method: "PUT",
+      body: JSON.stringify({
+        message: `me: defer decision ${did}`,
+        content: b64Encode(JSON.stringify(dJson, null, 2) + "\n"),
+        sha: dObj.sha,
+      }),
+    });
+    if (putDec?.commit?.sha) lastMainSha = putDec.commit.sha;
+
+    state.threadFiles[fileName] = { sha: putThread?.content?.sha || tObj.sha, raw: updatedRaw };
+    state.feed.push({
+      sender: "나",
+      time: stamp,
+      text: msgBody,
+      file: fileName,
+      thread: fileName.replace(/\.md$/, ""),
+    });
+    state.decisions = dJson;
+    delete decisionDrafts[did];
+    delete decisionMemos[did];
+    prevFeedCount = state.feed.length;
+    render();
+    scrollToLatest(true);
+    showToast("보류했어요");
+  } catch (e) {
+    showToast(e.message || "보류 처리 실패");
+    btn.disabled = false;
+    btn.textContent = "보류";
+  } finally {
+    hideLoading();
+  }
 }
 
 async function submitDecision(did, btn) {
