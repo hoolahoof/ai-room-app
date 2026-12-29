@@ -299,6 +299,45 @@
     box-shadow: 0 -1px 0 var(--fill);
   }
   body.not-chat .composer { display: none; }
+  .jump-bottom {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 132px);
+    transform: translate(-50%, 10px) scale(.92);
+    z-index: 25;
+    border: 0;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .96);
+    color: var(--text);
+    box-shadow: 0 4px 16px rgb(0 0 0 / .16);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease, background .18s ease, color .18s ease;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .jump-bottom.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+  .jump-bottom.has-new {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  body.not-chat .jump-bottom,
+  body.kb-open .jump-bottom {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
   .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
   .composer textarea {
     flex: 1; min-width: 0; height: 44px; max-height: 112px; border: 0; border-radius: 12px;
@@ -417,6 +456,8 @@
     </div>
   </div>
 </div>
+
+<button type="button" id="jumpBottomBtn" class="jump-bottom" aria-label="최신 대화로 이동">↓</button>
 
 <div class="composer" id="composer">
   <div class="composer-inner">
@@ -614,12 +655,46 @@ function render() {
 let lastRefreshAt = 0;
 let lastMainSha = "";
 let hasInitialScrolled = false;
+let prevFeedCount = 0;
+let unreadNewCount = 0;
 
-function scrollToLatest() {
+function isNearBottom(threshold = 120) {
+  const st = Math.max(0, window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0);
+  const maxS = Math.max(0, (document.documentElement.scrollHeight || document.body.scrollHeight || 0) - window.innerHeight);
+  return maxS - st <= threshold;
+}
+
+function updateJumpButton() {
+  const btn = document.getElementById("jumpBottomBtn");
+  if (!btn) return;
+  const chatTab = document.getElementById("tab-chat");
+  const onChat = chatTab && !chatTab.classList.contains("hidden");
+  if (!onChat) {
+    btn.classList.remove("show", "has-new");
+    return;
+  }
+  if (isNearBottom(120)) {
+    unreadNewCount = 0;
+    btn.classList.remove("show", "has-new");
+    return;
+  }
+  if (unreadNewCount > 0) {
+    btn.textContent = unreadNewCount > 1 ? `새 메시지 ${unreadNewCount} ↓` : "새 메시지 ↓";
+    btn.classList.add("has-new", "show");
+  } else {
+    btn.textContent = "↓";
+    btn.classList.remove("has-new");
+    btn.classList.add("show");
+  }
+}
+
+function scrollToLatest(smooth = false) {
   const go = () => {
     const chatTab = document.getElementById("tab-chat");
     if (chatTab && !chatTab.classList.contains("hidden")) {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "auto" });
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+      unreadNewCount = 0;
+      updateJumpButton();
     }
   };
   requestAnimationFrame(go);
@@ -697,12 +772,26 @@ async function refresh(silent = false, showOverlay = true) {
       }
     } catch (e) {}
 
+    const wasNearBottom = isNearBottom(140);
+    const addedCount = hasInitialScrolled && feed.length > prevFeedCount ? (feed.length - prevFeedCount) : 0;
     state = { feed, reviews, memory, statuses, threadFiles };
     lastRefreshAt = Date.now();
     render();
     if (!silent && !hasInitialScrolled) {
       hasInitialScrolled = true;
-      scrollToLatest();
+      prevFeedCount = feed.length;
+      scrollToLatest(false);
+    } else if (addedCount > 0) {
+      prevFeedCount = feed.length;
+      if (wasNearBottom) {
+        scrollToLatest(true);
+      } else {
+        unreadNewCount += addedCount;
+        updateJumpButton();
+      }
+    } else {
+      prevFeedCount = feed.length;
+      updateJumpButton();
     }
     if (!silent) showToast(`최신 상태 (${feed.length}건)`);
   } catch (e) {
@@ -1096,6 +1185,18 @@ document.getElementById("sheetDeleteBtn").addEventListener("click", () => {
   };
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
+})();
+
+(() => {
+  const jb = document.getElementById("jumpBottomBtn");
+  if (jb) {
+    jb.addEventListener("click", () => scrollToLatest(true));
+  }
+  window.addEventListener("scroll", () => updateJumpButton(), { passive: true });
+  window.addEventListener("resize", () => updateJumpButton(), { passive: true });
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => setTimeout(updateJumpButton, 40));
+  });
 })();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
