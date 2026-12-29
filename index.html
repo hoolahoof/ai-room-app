@@ -323,6 +323,42 @@
   .toast.show { opacity: 1; }
   .empty { text-align: center; color: var(--quiet); font-size: 14px; padding: 28px 16px; }
   .hidden { display: none !important; }
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.28);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+  }
+  .loading-overlay.show { opacity: 1; pointer-events: auto; }
+  .loading-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #111827;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .loading-ring {
+    width: 30px;
+    height: 30px;
+    border: 3.5px solid #e5e7eb;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
 </style>
 </head>
 <body>
@@ -362,6 +398,12 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
+  <div class="loading-box">
+    <div class="loading-ring"></div>
+    <div id="loadingText">불러오는 중...</div>
+  </div>
+</div>
 
 <div class="sheet-backdrop" id="actionSheet" aria-hidden="true">
   <div class="action-sheet" role="dialog" aria-modal="true">
@@ -585,12 +627,25 @@ function scrollToLatest() {
   setTimeout(go, 320);
 }
 
+function showLoading(msg = "불러오는 중...") {
+  const el = document.getElementById("loadingOverlay");
+  const txt = document.getElementById("loadingText");
+  if (txt) txt.textContent = msg;
+  if (el) el.classList.add("show");
+}
+
+function hideLoading() {
+  const el = document.getElementById("loadingOverlay");
+  if (el) el.classList.remove("show");
+}
+
 async function refresh(silent = false) {
   if (!cfg().token) { render(); return; }
   const btn = document.getElementById("refreshBtn");
   if (!silent) {
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner"></span>불러오는 중`;
+    showLoading("대화 불러오는 중...");
   }
   try {
     const ts = Date.now();
@@ -656,6 +711,7 @@ async function refresh(silent = false) {
     if (!silent) {
       btn.disabled = false;
       btn.textContent = "새로고침";
+      hideLoading();
     }
   }
 }
@@ -814,6 +870,8 @@ async function hardRefresh() {
   const btn = document.getElementById("refreshBtn");
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span>새로고침 중`;
+  showLoading("새로고침 중...");
+  await new Promise(r => setTimeout(r, 450));
   try {
     sessionStorage.setItem("airoom_reloaded", "1");
     if ("caches" in window) {
