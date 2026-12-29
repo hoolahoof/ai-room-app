@@ -378,7 +378,7 @@
 
 <div class="composer" id="composer">
   <div class="composer-inner">
-    <textarea id="draftInput" name="ai_chat_body" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 쓰기 (바로 전송돼요)"></textarea>
+    <textarea id="draftInput" name="ai_chat_body" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 작성하기"></textarea>
     <button type="button" id="sendBtn" class="send-btn">전송</button>
   </div>
 </div>
@@ -570,6 +570,19 @@ function render() {
 
 let lastRefreshAt = 0;
 let lastMainSha = "";
+let hasInitialScrolled = false;
+
+function scrollToLatest() {
+  const go = () => {
+    const chatTab = document.getElementById("tab-chat");
+    if (chatTab && !chatTab.classList.contains("hidden")) {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "auto" });
+    }
+  };
+  requestAnimationFrame(go);
+  setTimeout(go, 120);
+  setTimeout(go, 320);
+}
 
 async function refresh(silent = false) {
   if (!cfg().token) { render(); return; }
@@ -633,6 +646,10 @@ async function refresh(silent = false) {
     state = { feed, reviews, memory, statuses, threadFiles };
     lastRefreshAt = Date.now();
     render();
+    if (!silent && !hasInitialScrolled) {
+      hasInitialScrolled = true;
+      scrollToLatest();
+    }
     if (!silent) showToast("최신 상태로 불러왔어요");
   } catch (e) {
     if (!silent) showToast(e.message || "불러오기 실패");
