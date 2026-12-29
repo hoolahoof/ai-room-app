@@ -1551,14 +1551,14 @@ if (sessionStorage.getItem("airoom_reloaded") === "1") {
 
 refresh();
 
-// Auto refresh every 15 seconds while visible (0 AI tokens; SHA-gated GitHub REST only)
-const AUTO_REFRESH_MS = 15 * 1000;
+// Auto refresh every 10 seconds while visible (0 AI tokens; silent, SHA-gated GitHub REST only)
+const AUTO_REFRESH_MS = 10 * 1000;
 setInterval(() => {
-  if (document.visibilityState === "visible" && cfg().token) refresh(true);
+  if (document.visibilityState === "visible" && cfg().token) refresh(true, false);
 }, AUTO_REFRESH_MS);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && cfg().token && Date.now() - lastRefreshAt >= AUTO_REFRESH_MS) {
-    refresh(true);
+    refresh(true, false);
   }
 });
 </script>
