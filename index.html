@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AI톡">
-<link rel="manifest" href="manifest.json?v=37">
+<link rel="manifest" href="manifest.json?v=38">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-pc4-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>AI톡</title>
@@ -235,6 +235,9 @@
       border-top: 1px solid var(--fill);
       border-left: 1px solid rgb(0 0 0 / .06);
       border-right: 1px solid rgb(0 0 0 / .06);
+    }
+    .composer-wrap {
+      max-width: 100%;
     }
     .composer-inner {
       max-width: 100%;
@@ -557,6 +560,82 @@
     border-radius: 50%;
     animation: spin 0.7s linear infinite;
   }
+
+  /* 파일 첨부 · 마크다운 미리보기 */
+  .composer-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .attach-btn {
+    border: 0; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    background: var(--fill); color: var(--quiet); padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 120ms ease-out, color 120ms ease-out;
+  }
+  .attach-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .attach-btn:active { transform: scale(.94); }
+  .attach-btn.has-files { color: var(--text); }
+  .attach-btn:disabled { opacity: .5; }
+  .pending-files {
+    display: flex; gap: 6px; overflow-x: auto; padding: 1px 1px 0;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .pending-files::-webkit-scrollbar { display: none; }
+  .pending-chip {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    max-width: 240px; height: 34px; padding: 0 5px 0 10px;
+    background: var(--fill); color: var(--text); border-radius: 10px;
+    font-size: 12.5px; font-weight: 600;
+  }
+  .pending-chip .chip-thumb { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--card); }
+  .pending-chip .chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pending-chip .chip-size { color: var(--faint); font-weight: 500; flex-shrink: 0; font-size: 11.5px; }
+  .pending-chip .chip-remove {
+    border: 0; background: transparent; color: var(--quiet); width: 24px; height: 24px;
+    border-radius: 50%; font-size: 16px; line-height: 1; cursor: pointer; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .pending-chip .chip-remove:active { background: rgb(0 0 0 / .08); }
+  .pending-chip.failed { background: rgb(220 38 38 / .12); }
+  .pending-chip.failed .chip-size { color: var(--red); }
+  .pending-chip.uploading { opacity: .65; }
+
+  .bubble .md-img-wrap { display: block; margin: 3px 0; max-width: 260px; }
+  .bubble .md-img-wrap.loading { height: 110px; border-radius: 10px; background: var(--fill); }
+  .msg.me .bubble .md-img-wrap.loading { background: rgb(0 0 0 / .08); }
+  .bubble .md-img-wrap.broken { font-size: 12px; color: var(--quiet); }
+  .md-img { display: block; max-width: 100%; max-height: 280px; border-radius: 10px; cursor: zoom-in; background: var(--fill); object-fit: cover; }
+  .md-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .file-chip {
+    display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+    margin: 3px 0; padding: 8px 12px; border: 0; border-radius: 12px;
+    background: var(--fill); color: var(--text); font-family: inherit;
+    font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left;
+    cursor: pointer; white-space: normal; vertical-align: middle;
+    transition: opacity 120ms ease-out;
+  }
+  .msg.me .file-chip { background: rgb(0 0 0 / .08); color: var(--me-text); }
+  .file-chip:active { opacity: .72; }
+  .file-chip.loading { opacity: .55; pointer-events: none; }
+  .file-chip svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .file-chip .fc-text { display: flex; flex-direction: column; min-width: 0; }
+  .file-chip .fc-name { overflow-wrap: anywhere; }
+  .file-chip .fc-size { font-size: 11px; font-weight: 500; color: var(--quiet); margin-top: 1px; }
+  .msg.me .file-chip .fc-size { color: rgb(0 0 0 / .55); }
+
+  .img-viewer {
+    position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .86);
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);
+    opacity: 0; pointer-events: none; transition: opacity 150ms ease-out;
+  }
+  .img-viewer.show { opacity: 1; pointer-events: auto; }
+  .img-viewer-inner { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 100%; max-height: 100%; }
+  .img-viewer img { max-width: 100%; max-height: calc(100dvh - 130px); border-radius: 12px; object-fit: contain; background: #111; }
+  .img-viewer-actions { display: flex; gap: 8px; }
+  .viewer-btn {
+    border: 0; height: 40px; padding: 0 16px; border-radius: 999px;
+    background: rgb(255 255 255 / .16); color: #FFFFFF; font-family: inherit;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center;
+  }
 </style>
 </head>
 <body>
@@ -618,10 +697,28 @@
 
 <button type="button" id="jumpBottomBtn" class="jump-bottom" aria-label="최신 대화로 이동">↓</button>
 
+<div class="img-viewer" id="imgViewer" aria-hidden="true">
+  <div class="img-viewer-inner">
+    <img id="imgViewerImg" alt="">
+    <div class="img-viewer-actions">
+      <a id="imgViewerOpen" class="viewer-btn hidden" target="_blank" rel="noopener noreferrer">원본 열기</a>
+      <a id="imgViewerDownload" class="viewer-btn hidden" download>다운로드</a>
+      <button type="button" id="imgViewerClose" class="viewer-btn">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="composer" id="composer">
-  <div class="composer-inner">
-    <textarea id="draftInput" name="ai_chat_body" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 작성하기"></textarea>
-    <button type="button" id="sendBtn" class="send-btn">전송</button>
+  <div class="composer-wrap">
+    <div class="pending-files hidden" id="pendingFiles"></div>
+    <div class="composer-inner">
+      <button type="button" class="attach-btn" id="attachBtn" aria-label="파일 첨부">
+        <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+      </button>
+      <input type="file" id="fileInput" multiple class="hidden">
+      <textarea id="draftInput" name="ai_chat_body" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" placeholder="메시지 작성하기"></textarea>
+      <button type="button" id="sendBtn" class="send-btn">전송</button>
+    </div>
   </div>
 </div>
 
@@ -720,6 +817,333 @@ async function gh(path, opts = {}) {
   return res.json();
 }
 
+/* ---------- 파일 첨부 · 다운로드 · 마크다운 미리보기 ---------- */
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const PAPERCLIP_SVG = `<svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+const fileCache = new Map();   // repo path -> { blob, url, type, name, size }
+const filePending = new Map(); // repo path -> Promise
+let pendingFiles = [];
+let nextPendingId = 1;
+let uploading = false;
+
+function fmtBytes(n) {
+  if (!Number.isFinite(n) || n < 0) return "";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function sanitizeFileName(name) {
+  let base = String(name || "file").split(/[\\/]/).pop() || "file";
+  if (base.normalize) base = base.normalize("NFC");
+  let out = base.replace(/[^\p{L}\p{N}._-]+/gu, "_");
+  out = out.replace(/_+/g, "_").replace(/_+(\.[A-Za-z0-9]{1,10})$/g, "$1").replace(/^[._-]+|[._-]+$/g, "");
+  if (!out) out = "file";
+  if (out.length > 80) {
+    const m = out.match(/\.[A-Za-z0-9]{1,10}$/);
+    const ext = m ? m[0] : "";
+    out = out.slice(0, Math.max(1, 80 - ext.length)) + ext;
+  }
+  return out;
+}
+
+function escapeMdLabel(s) {
+  return String(s || "").replace(/\\/g, "\\\\").replace(/([\[\]])/g, "\\$1");
+}
+function unescapeMd(s) {
+  return String(s || "").replace(/\\([\\\[\]()])/g, "$1");
+}
+
+function normalizeRepoPath(raw) {
+  let p = String(raw || "").trim();
+  if (!p) return "";
+  try { p = decodeURIComponent(p); } catch (e) {}
+  p = p.replace(/^\.\//, "").replace(/^\/+/, "");
+  while (p.startsWith("../")) p = p.slice(3);
+  if (!p || p.includes("\0")) return "";
+  if (/^[a-z][a-z0-9+.-]*:/i.test(p) || p.startsWith("//") || p.includes("\\")) return "";
+  const parts = [];
+  for (const seg of p.split("/")) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") { if (parts.length) parts.pop(); continue; }
+    parts.push(seg);
+  }
+  return parts.join("/");
+}
+
+function mimeFromName(name) {
+  const ext = (String(name || "").match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || "";
+  const map = {
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+    svg: "image/svg+xml", bmp: "image/bmp", heic: "image/heic", avif: "image/avif", ico: "image/x-icon",
+    pdf: "application/pdf", txt: "text/plain;charset=utf-8", md: "text/markdown;charset=utf-8",
+    csv: "text/csv;charset=utf-8", json: "application/json", zip: "application/zip",
+    mp4: "video/mp4", mp3: "audio/mpeg",
+    doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    hwp: "application/x-hwp", hwpx: "application/hwp+zip",
+  };
+  return map[ext] || "application/octet-stream";
+}
+
+function getRepoFile(path) {
+  const clean = normalizeRepoPath(path);
+  if (!clean) return Promise.reject(new Error("잘못된 경로"));
+  if (fileCache.has(clean)) return Promise.resolve(fileCache.get(clean));
+  if (filePending.has(clean)) return filePending.get(clean);
+  const p = (async () => {
+    const { repo, token } = cfg();
+    if (!token) throw new Error("토큰이 없어요");
+    const enc = clean.split("/").map(encodeURIComponent).join("/");
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/${enc}?ref=main&t=${Date.now()}`, {
+      cache: "no-store",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github.raw",
+      },
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`GitHub ${res.status}${txt ? ": " + txt.slice(0, 80) : ""}`);
+    }
+    const rawBlob = await res.blob();
+    const name = clean.split("/").pop();
+    const type = rawBlob.type && rawBlob.type !== "application/octet-stream" ? rawBlob.type : mimeFromName(name);
+    const blob = rawBlob.type === type ? rawBlob : new Blob([rawBlob], { type });
+    const url = URL.createObjectURL(blob);
+    const entry = { blob, url, type, name, path: clean, size: blob.size };
+    fileCache.set(clean, entry);
+    return entry;
+  })();
+  filePending.set(clean, p);
+  p.then(() => filePending.delete(clean), () => filePending.delete(clean));
+  return p;
+}
+
+function cacheLocalFile(repoPath, file) {
+  const clean = normalizeRepoPath(repoPath);
+  if (!clean) return;
+  const type = file.type || mimeFromName(file.name);
+  const blob = file.type === type ? file : new Blob([file], { type });
+  const url = URL.createObjectURL(blob);
+  fileCache.set(clean, { blob, url, type, name: file.name, path: clean, size: file.size });
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = String(reader.result || "");
+      const i = s.indexOf(",");
+      resolve(i >= 0 ? s.slice(i + 1) : s);
+    };
+    reader.onerror = () => reject(new Error("파일을 읽지 못했어요"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function parseFileLabel(label) {
+  let s = String(label || "").trim();
+  s = s.replace(/^📎\s*/, "");
+  let size = "";
+  const m = s.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+  if (m && /(B|KB|MB|GB|bytes?)$/i.test(m[2].trim())) { s = m[1].trim(); size = m[2].trim(); }
+  return { name: s, size };
+}
+
+function renderRichText(text) {
+  const raw = String(text ?? "");
+  const re = /!\[((?:\\.|[^\]\\])*)\]\(([^()\s]+)\)|\[((?:\\.|[^\]\\])*)\]\(([^()\s]+)\)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(raw))) {
+    out += esc(raw.slice(last, m.index));
+    last = re.lastIndex;
+    if (m[1] !== undefined) {
+      const alt = unescapeMd(m[1]);
+      const url = m[2];
+      if (/^https?:\/\//i.test(url)) {
+        out += `<span class="md-img-wrap"><img class="md-img" src="${esc(url)}" alt="${esc(alt)}" loading="lazy" data-ext-img="${esc(url)}" data-name="${esc(alt || "image")}"></span>`;
+      } else {
+        const p = normalizeRepoPath(url);
+        if (p) out += `<span class="md-img-wrap loading" data-repo-img="${esc(p)}" data-alt="${esc(alt)}" data-name="${esc(alt || p.split("/").pop())}"></span>`;
+        else out += esc(m[0]);
+      }
+    } else {
+      const label = unescapeMd(m[3]);
+      const url = m[4];
+      if (/^https?:\/\//i.test(url)) {
+        out += `<a class="md-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label || url)}</a>`;
+      } else {
+        const p = normalizeRepoPath(url);
+        if (p) {
+          const info = parseFileLabel(label);
+          const fname = info.name || p.split("/").pop();
+          const sizeHtml = info.size ? `<span class="fc-size">${esc(info.size)}</span>` : "";
+          out += `<button type="button" class="file-chip" data-repo-file="${esc(p)}" data-name="${esc(fname)}">${PAPERCLIP_SVG}<span class="fc-text"><span class="fc-name">${esc(fname)}</span>${sizeHtml}</span></button>`;
+        } else {
+          out += esc(m[0]);
+        }
+      }
+    }
+  }
+  out += esc(raw.slice(last));
+  return out;
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || "download";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function downloadRepoFile(path, labelName, btn) {
+  const clean = normalizeRepoPath(path);
+  if (!clean) { showToast("잘못된 파일 경로예요"); return; }
+  const baseName = clean.split("/").pop() || "download";
+  let filename = String(labelName || baseName).replace(/[\\/:*?"<>|]+/g, "_").trim() || baseName;
+  if (!/\.[A-Za-z0-9]{1,10}$/.test(filename)) filename = baseName;
+  btn?.classList.add("loading");
+  try {
+    const f = await getRepoFile(clean);
+    triggerDownload(f.url, filename);
+    showToast("다운로드 시작했어요");
+  } catch (e) {
+    showToast(e.message || "다운로드 실패");
+  } finally {
+    btn?.classList.remove("loading");
+  }
+}
+
+function openImageViewer({ src, name, external }) {
+  const v = document.getElementById("imgViewer");
+  if (!v) return;
+  document.getElementById("imgViewerImg").src = src;
+  const dl = document.getElementById("imgViewerDownload");
+  const op = document.getElementById("imgViewerOpen");
+  if (external) {
+    dl.classList.add("hidden");
+    op.classList.remove("hidden");
+    op.href = src;
+  } else {
+    op.classList.add("hidden");
+    dl.classList.remove("hidden");
+    dl.href = src;
+    dl.download = String(name || "image").replace(/[\\/:*?"<>|]+/g, "_") || "image";
+  }
+  v.classList.add("show");
+  v.setAttribute("aria-hidden", "false");
+}
+
+function closeImageViewer() {
+  const v = document.getElementById("imgViewer");
+  if (!v) return;
+  v.classList.remove("show");
+  v.setAttribute("aria-hidden", "true");
+}
+
+async function resolveRepoImage(el) {
+  const path = el.dataset.repoImg;
+  try {
+    const f = await getRepoFile(path);
+    if (!el.isConnected) return;
+    const img = document.createElement("img");
+    img.className = "md-img";
+    img.alt = el.dataset.alt || "";
+    img.loading = "lazy";
+    img.src = f.url;
+    img.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openImageViewer({ src: f.url, name: el.dataset.name || f.name, external: false });
+    });
+    el.classList.remove("loading");
+    el.innerHTML = "";
+    el.appendChild(img);
+  } catch (err) {
+    if (!el.isConnected) return;
+    el.classList.remove("loading");
+    el.classList.add("broken");
+    el.textContent = `이미지를 불러오지 못했어요 (${err.message || "오류"})`;
+  }
+}
+
+function bindRichContent(root) {
+  root.querySelectorAll(".file-chip[data-repo-file]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      downloadRepoFile(btn.dataset.repoFile, btn.dataset.name || "", btn);
+    });
+  });
+  root.querySelectorAll("img[data-ext-img]").forEach(img => {
+    img.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openImageViewer({ src: img.dataset.extImg, name: img.dataset.name || "image", external: true });
+    });
+  });
+  root.querySelectorAll("[data-repo-img]").forEach(el => resolveRepoImage(el));
+}
+
+function renderPendingFiles() {
+  const box = document.getElementById("pendingFiles");
+  const btn = document.getElementById("attachBtn");
+  if (!box) return;
+  box.classList.toggle("hidden", !pendingFiles.length);
+  btn?.classList.toggle("has-files", pendingFiles.length > 0);
+  box.innerHTML = "";
+  pendingFiles.forEach(p => {
+    const chip = document.createElement("div");
+    chip.className = "pending-chip" + (p.error ? " failed" : "") + (p.uploading ? " uploading" : "");
+    chip.dataset.pid = String(p.id);
+    if (p.file && /^image\//i.test(p.file.type)) {
+      if (!p.thumbUrl) p.thumbUrl = URL.createObjectURL(p.file);
+      const img = document.createElement("img");
+      img.className = "chip-thumb";
+      img.src = p.thumbUrl;
+      img.alt = "";
+      chip.appendChild(img);
+    }
+    const name = document.createElement("span");
+    name.className = "chip-name";
+    name.textContent = p.file.name;
+    const size = document.createElement("span");
+    size.className = "chip-size";
+    size.textContent = p.error ? "실패 · 재시도" : fmtBytes(p.file.size);
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "chip-remove";
+    rm.setAttribute("aria-label", `${p.file.name} 제거`);
+    rm.textContent = "×";
+    rm.addEventListener("click", () => { if (!p.uploading) removePendingFile(p.id); });
+    chip.append(name, size, rm);
+    box.appendChild(chip);
+  });
+}
+
+function removePendingFile(id) {
+  const entry = pendingFiles.find(p => p.id === id);
+  if (entry && entry.thumbUrl) URL.revokeObjectURL(entry.thumbUrl);
+  pendingFiles = pendingFiles.filter(p => p.id !== id);
+  renderPendingFiles();
+}
+
+function addPendingFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  let rejected = 0;
+  for (const file of files) {
+    if (file.size > MAX_FILE_BYTES || file.size === 0) { rejected++; continue; }
+    pendingFiles.push({ id: nextPendingId++, file });
+  }
+  if (rejected) showToast(`첨부할 수 없는 파일 ${rejected}개 제외 (최대 10MB · 빈 파일 불가)`);
+  renderPendingFiles();
+  const input = document.getElementById("fileInput");
+  if (input) input.value = "";
+}
+
 function parseThreadMessages(file, raw) {
   const body = raw.replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, "").trim();
   const messages = [];
@@ -793,14 +1217,16 @@ function render() {
       const key = String(m.sender || "").toLowerCase();
       const isMe = key === "me" || m.sender === "나";
       const info = LABEL[key] || LABEL[m.sender] || { name: m.sender, short: "?", cls: "av-system" };
+      const rich = renderRichText(m.text);
       if (isMe) {
-        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(displayTime)}</div></div></div></div></div>`;
+        html += `<div class="msg me"><div class="msg-body"><div class="bubble-row"><div class="bubble" data-idx="${idx}">${rich}</div><div class="meta-col"><div class="time">${esc(displayTime)}</div></div></div></div></div>`;
       } else {
-        html += `<div class="msg">${avatarHtml(info)}<div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${esc(m.text)}</div><div class="meta-col"><div class="time">${esc(displayTime)}</div></div></div></div></div>`;
+        html += `<div class="msg">${avatarHtml(info)}<div class="msg-body"><div class="sender">${esc(info.name)}</div><div class="bubble-row"><div class="bubble" data-idx="${idx}">${rich}</div><div class="meta-col"><div class="time">${esc(displayTime)}</div></div></div></div></div>`;
       }
     });
     chatEl.innerHTML = html;
     bindBubbleActions(chatEl);
+    bindRichContent(chatEl);
   }
 
   // Single pending decision card with prev/next + defer
@@ -1261,21 +1687,81 @@ function autoMention(text) {
 }
 
 async function sendMessage() {
+  if (uploading) return;
   const input = document.getElementById("draftInput");
   const rawText = input.value.trim();
-  if (!rawText) return;
-  const text = autoMention(rawText);
+  const files = pendingFiles.slice();
+  if (!rawText && !files.length) return;
   if (!cfg().token) { openTab("settings"); showToast("먼저 토큰을 저장해 주세요"); return; }
 
   const btn = document.getElementById("sendBtn");
+  const attachBtn = document.getElementById("attachBtn");
+  uploading = true;
   btn.disabled = true;
-  btn.textContent = "전송 중";
-  try {
-    const now = new Date();
-    const pad = n => String(n).padStart(2, "0");
-    const hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  if (attachBtn) attachBtn.disabled = true;
+  btn.textContent = files.length ? "업로드 중" : "전송 중";
 
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const mdParts = [];
+  let successCount = 0;
+  const failedNames = [];
+
+  try {
+    // 1) 첨부 파일을 attachments/YYYY-MM-DD/<타임스탬프>-<안전한이름> 으로 순차 업로드
+    let uploadStamp = Date.now();
+    const succeededIds = new Set();
+    for (let i = 0; i < files.length; i++) {
+      const entry = files[i];
+      entry.uploading = true;
+      entry.error = false;
+      renderPendingFiles();
+      if (files.length > 1) showToast(`파일 업로드 중... (${i + 1}/${files.length})`);
+      else showToast("파일 업로드 중...");
+      try {
+        const safe = sanitizeFileName(entry.file.name);
+        const stored = `${uploadStamp++}-${safe}`;
+        const relPath = `attachments/${dateStr}/${stored}`;
+        const apiPath = relPath.split("/").map(encodeURIComponent).join("/");
+        const content = await fileToBase64(entry.file);
+        const putRes = await gh(`/contents/${apiPath}`, {
+          method: "PUT",
+          body: JSON.stringify({ message: `attach: ${relPath}`, content }),
+        });
+        const commitSha = putRes && putRes.commit && putRes.commit.sha;
+        if (commitSha) lastMainSha = commitSha;
+        cacheLocalFile(relPath, entry.file);
+        mdParts.push(/^image\//i.test(entry.file.type)
+          ? `![${escapeMdLabel(entry.file.name)}](${relPath})`
+          : `[📎 ${escapeMdLabel(entry.file.name)} (${fmtBytes(entry.file.size)})](${relPath})`);
+        succeededIds.add(entry.id);
+        successCount++;
+      } catch (e) {
+        entry.error = true;
+        failedNames.push(entry.file.name);
+      }
+      entry.uploading = false;
+    }
+    if (succeededIds.size) {
+      pendingFiles.forEach(p => { if (succeededIds.has(p.id) && p.thumbUrl) URL.revokeObjectURL(p.thumbUrl); });
+      pendingFiles = pendingFiles.filter(p => !succeededIds.has(p.id));
+    }
+    renderPendingFiles();
+
+    // 2) 본문 조립 (텍스트 없이 파일만 보내는 것도 허용)
+    const bodyParts = [];
+    if (rawText) bodyParts.push(autoMention(rawText));
+    if (mdParts.length) bodyParts.push(mdParts.join("\n"));
+    if (!bodyParts.length) {
+      showToast(failedNames.length ? `업로드 실패: ${failedNames[0]}` : "업로드 실패");
+      return;
+    }
+    const text = bodyParts.join("\n\n");
+
+    // 3) 스레드에 기록
     const names = Object.keys(state.threadFiles).sort();
     const fileName = names.length ? names[names.length - 1] : `${ymd}-${pad(now.getHours())}${pad(now.getMinutes())}-me-chat.md`;
     const existing = state.threadFiles[fileName];
@@ -1289,7 +1775,17 @@ async function sendMessage() {
       payload = { message: `thread: ${fileName}`, content: b64Encode(newContent) };
     }
 
-    const putRes = await gh(`/contents/threads/${fileName}`, { method: "PUT", body: JSON.stringify(payload) });
+    let putRes;
+    try {
+      putRes = await gh(`/contents/threads/${fileName}`, { method: "PUT", body: JSON.stringify(payload) });
+    } catch (e) {
+      // 파일은 이미 올라갔는데 스레드 기록만 실패한 경우: 링크를 입력창에 넣어 재전송만 하면 되게 함
+      if (mdParts.length) {
+        input.value = [rawText, ...mdParts].filter(Boolean).join("\n\n");
+        input.dispatchEvent(new Event("input"));
+      }
+      throw e;
+    }
     input.value = "";
     input.style.height = "44px";
 
@@ -1308,11 +1804,15 @@ async function sendMessage() {
     });
     render();
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-    showToast("전송했어요");
+    if (failedNames.length) showToast(`${successCount}개 업로드 · ${failedNames.length}개 실패 (칩 유지)`);
+    else if (successCount) showToast(successCount > 1 ? `파일 ${successCount}개와 전송했어요` : "파일과 함께 전송했어요");
+    else showToast("전송했어요");
   } catch (e) {
     showToast(e.message || "전송 실패");
   } finally {
+    uploading = false;
     btn.disabled = false;
+    if (attachBtn) attachBtn.disabled = false;
     btn.textContent = "전송";
   }
 }
@@ -1395,14 +1895,20 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener("scroll", syncKeyboardOffset);
 }
 draftEl.addEventListener("focus", () => {
+  clearTimeout(window.__blurTimer);
   document.body.classList.add("kb-open");
   syncKeyboardOffset();
   setTimeout(syncKeyboardOffset, 120);
   setTimeout(syncKeyboardOffset, 300);
 });
 draftEl.addEventListener("blur", () => {
-  document.body.classList.remove("kb-open");
-  document.documentElement.style.setProperty("--kb-offset", "0px");
+  // 버튼 클릭(전송·첨부) 중 blur로 입력줄이 먼저 움직여 클릭이 씹히지 않게 잠깐 늦춘다
+  clearTimeout(window.__blurTimer);
+  window.__blurTimer = setTimeout(() => {
+    if (document.activeElement === draftEl) return;
+    document.body.classList.remove("kb-open");
+    document.documentElement.style.setProperty("--kb-offset", "0px");
+  }, 150);
 });
 document.addEventListener("pointerdown", e => {
   const active = document.activeElement;
@@ -1445,6 +1951,18 @@ document.getElementById("draftInput").addEventListener("keydown", e => {
 document.getElementById("draftInput").addEventListener("input", e => {
   e.target.style.height = "44px";
   e.target.style.height = Math.min(e.target.scrollHeight, 112) + "px";
+});
+document.getElementById("attachBtn").addEventListener("click", () => {
+  if (uploading) return;
+  document.getElementById("fileInput").click();
+});
+document.getElementById("fileInput").addEventListener("change", e => addPendingFiles(e.target.files));
+document.getElementById("imgViewerClose").addEventListener("click", closeImageViewer);
+document.getElementById("imgViewer").addEventListener("click", e => {
+  if (e.target.id === "imgViewer") closeImageViewer();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeImageViewer();
 });
 
 document.getElementById("repoInput").value = cfg().repo;
