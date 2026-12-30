@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AI톡">
-<link rel="manifest" href="manifest.json?v=38">
+<link rel="manifest" href="manifest.json?v=39">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-pc4-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>AI톡</title>
@@ -597,6 +597,40 @@
   .pending-chip.failed .chip-size { color: var(--red); }
   .pending-chip.uploading { opacity: .65; }
 
+  /* 드래그앤드롭 드롭 오버레이 */
+  .drop-overlay {
+    position: fixed; inset: 0; z-index: 55;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgb(15 23 42 / .36);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 120ms ease-out;
+  }
+  .drop-overlay.show { opacity: 1; }
+  .drop-card {
+    width: min(100%, 420px);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 28px 24px; border-radius: 20px;
+    background: var(--card); color: var(--text);
+    border: 2px dashed var(--faint);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .18);
+    text-align: center;
+    transform: scale(.96);
+    transition: transform 140ms ease-out;
+  }
+  .drop-overlay.show .drop-card { transform: scale(1); }
+  .drop-icon {
+    width: 56px; height: 56px; border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--fill); color: var(--text);
+    margin-bottom: 4px;
+  }
+  .drop-icon svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .drop-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .drop-sub { font-size: 12.5px; color: var(--quiet); }
+
   .bubble .md-img-wrap { display: block; margin: 3px 0; max-width: 260px; }
   .bubble .md-img-wrap.loading { height: 110px; border-radius: 10px; background: var(--fill); }
   .msg.me .bubble .md-img-wrap.loading { background: rgb(0 0 0 / .08); }
@@ -679,6 +713,16 @@
   <div class="loading-box">
     <div class="loading-ring"></div>
     <div id="loadingText">불러오는 중...</div>
+  </div>
+</div>
+
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+  <div class="drop-card">
+    <div class="drop-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+    </div>
+    <div class="drop-title">여기에 놓아 파일 첨부</div>
+    <div class="drop-sub">한 번에 여러 개 · 파일당 최대 10MB</div>
   </div>
 </div>
 
@@ -1957,6 +2001,121 @@ document.getElementById("attachBtn").addEventListener("click", () => {
   document.getElementById("fileInput").click();
 });
 document.getElementById("fileInput").addEventListener("change", e => addPendingFiles(e.target.files));
+
+/* ---------- 드래그앤드롭 · 클립보드 붙여넣기 첨부 ---------- */
+const dropOverlay = document.getElementById("dropOverlay");
+let dragDepth = 0;
+
+function isFileDrag(e) {
+  const dt = e && e.dataTransfer;
+  if (!dt || !dt.types) return false;
+  try {
+    return Array.from(dt.types).includes("Files");
+  } catch (err) {
+    return false;
+  }
+}
+
+function showDropOverlay(show) {
+  if (!dropOverlay) return;
+  dropOverlay.classList.toggle("show", !!show);
+  dropOverlay.setAttribute("aria-hidden", show ? "false" : "true");
+}
+
+function resetDragState() {
+  dragDepth = 0;
+  showDropOverlay(false);
+}
+
+function canDropFilesHere() {
+  return !document.body.classList.contains("not-chat");
+}
+
+function acceptIncomingFiles(fileList, source) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (source === "drop" && !canDropFilesHere()) {
+    showToast("단톡 화면에서만 파일을 첨부할 수 있어요");
+    return;
+  }
+  if (uploading) {
+    showToast(source === "paste" ? "업로드 중이에요. 끝난 뒤 다시 붙여넣어 주세요" : "업로드 중이에요. 끝난 뒤 다시 놓아 주세요");
+    return;
+  }
+  const before = pendingFiles.length;
+  addPendingFiles(files);
+  const added = pendingFiles.length - before;
+  if (added > 0 && added === files.length && source === "paste") {
+    showToast(added > 1 ? `이미지 ${added}개를 첨부했어요` : "이미지를 첨부했어요");
+  }
+}
+
+window.addEventListener("dragenter", e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  if (canDropFilesHere()) showDropOverlay(true);
+});
+
+window.addEventListener("dragover", e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  if (e.dataTransfer) {
+    try { e.dataTransfer.dropEffect = "copy"; } catch (err) {}
+  }
+  if (canDropFilesHere() && dropOverlay && !dropOverlay.classList.contains("show")) showDropOverlay(true);
+});
+
+window.addEventListener("dragleave", e => {
+  if (dragDepth === 0) return;
+  if (!e.relatedTarget) { resetDragState(); return; }
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) showDropOverlay(false);
+});
+
+window.addEventListener("drop", e => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  const files = e.dataTransfer ? e.dataTransfer.files : null;
+  resetDragState();
+  acceptIncomingFiles(files, "drop");
+});
+
+window.addEventListener("dragend", resetDragState);
+window.addEventListener("blur", resetDragState);
+
+draftEl.addEventListener("paste", e => {
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const files = [];
+  if (cd.items && cd.items.length) {
+    for (let i = 0; i < cd.items.length; i++) {
+      const it = cd.items[i];
+      if (it.kind === "file") {
+        const f = it.getAsFile ? it.getAsFile() : null;
+        if (f) files.push(f);
+      }
+    }
+  }
+  if (!files.length && cd.files && cd.files.length) files.push(...Array.from(cd.files));
+  if (!files.length) return;
+  // 텍스트가 함께 들어 있으면 일반 텍스트 붙여넣기를 방해하지 않는다
+  const plain = (cd.getData && cd.getData("text/plain")) || "";
+  if (plain.trim()) return;
+  e.preventDefault();
+  const named = files.map((f, i) => {
+    if (f.name && !/^image\.[A-Za-z0-9]{1,5}$/i.test(f.name)) return f;
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const typeExt = ((f.type || "").split("/")[1] || "png").toLowerCase().replace("jpeg", "jpg").replace(/[^a-z0-9]/g, "") || "png";
+    const m = /\.([A-Za-z0-9]{1,5})$/.exec(f.name || "");
+    const ext = m ? m[1].toLowerCase() : typeExt;
+    const suffix = files.length > 1 ? `-${i + 1}` : "";
+    return new File([f], `붙여넣은-이미지-${stamp}${suffix}.${ext}`, { type: f.type || "image/png", lastModified: Date.now() });
+  });
+  acceptIncomingFiles(named, "paste");
+});
 document.getElementById("imgViewerClose").addEventListener("click", closeImageViewer);
 document.getElementById("imgViewer").addEventListener("click", e => {
   if (e.target.id === "imgViewer") closeImageViewer();

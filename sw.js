@@ -1,5 +1,5 @@
-const CACHE = "ai-room-pwa-v38";
-const ASSETS = ["./", "./index.html", "./manifest.json?v=38", "./apple-touch-icon.png", "./icon-pc4-192.png", "./icon-pc4-512.png", "./avatars/dolsoe.png", "./avatars/gildong.png", "./avatars/claude.png"];
+const CACHE = "ai-room-pwa-v39";
+const ASSETS = ["./", "./index.html", "./manifest.json?v=39", "./apple-touch-icon.png", "./icon-pc4-192.png", "./icon-pc4-512.png", "./avatars/dolsoe.png", "./avatars/gildong.png", "./avatars/claude.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
