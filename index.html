@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AI톡">
-<link rel="manifest" href="manifest.json?v=39">
+<link rel="manifest" href="manifest.json?v=40">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-pc4-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>AI톡</title>
@@ -229,12 +229,10 @@
       padding: 10px 14px;
     }
     .composer {
-      max-width: 840px;
-      margin: 0 auto;
+      max-width: none;
+      margin: 0;
       padding: 10px 20px;
       border-top: 1px solid var(--fill);
-      border-left: 1px solid rgb(0 0 0 / .06);
-      border-right: 1px solid rgb(0 0 0 / .06);
     }
     .composer-wrap {
       max-width: 100%;
@@ -258,7 +256,7 @@
     .shell {
       box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 12px 40px rgb(0 0 0 / .35);
     }
-    .composer, .tabs {
+    .tabs {
       border-left-color: rgb(255 255 255 / .08);
       border-right-color: rgb(255 255 255 / .08);
     }
@@ -285,7 +283,8 @@
     background: var(--card); color: var(--text);
     padding: 10px 13px; border-radius: 16px; border-top-left-radius: 4px;
     font-size: 14px; line-height: 1.48; white-space: pre-wrap; min-width: 0;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+    cursor: text;
     transition: transform 120ms ease-out, opacity 120ms ease-out;
   }
   .bubble.pressing { transform: scale(.97); opacity: .88; }
@@ -500,9 +499,9 @@
     white-space: nowrap;
   }
   .decision-defer:disabled { opacity: .45; cursor: default; }
-  .composer-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .composer-inner { width: 100%; max-width: none; margin: 0; display: flex; gap: 8px; align-items: center; }
   .composer textarea {
-    flex: 1; min-width: 0; height: 44px; max-height: 112px; border: 0; border-radius: 12px;
+    flex: 1; width: 100%; min-width: 0; height: 44px; max-height: 112px; border: 0; border-radius: 12px;
     background: var(--fill); color: var(--text); font-family: inherit;
     font-size: 16px; line-height: 1.4; padding: 11px 14px; outline: none;
     resize: none; overflow-y: auto; display: block;
@@ -562,7 +561,7 @@
   }
 
   /* 파일 첨부 · 마크다운 미리보기 */
-  .composer-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .composer-wrap { width: 100%; max-width: none; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .attach-btn {
     border: 0; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
     background: var(--fill); color: var(--quiet); padding: 0;
@@ -1591,7 +1590,7 @@ function hideLoading() {
   if (el) el.classList.remove("show");
 }
 
-async function refresh(silent = false, showOverlay = true) {
+async function refresh(silent = false, showOverlay = false) {
   if (!cfg().token) { render(); return; }
   const btn = document.getElementById("refreshBtn");
   if (!silent) {
@@ -1965,8 +1964,7 @@ async function hardRefresh() {
   const btn = document.getElementById("refreshBtn");
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span>새로고침 중`;
-  showLoading("새로고침 중...");
-  await new Promise(r => setTimeout(r, 450));
+  await new Promise(r => setTimeout(r, 200));
   try {
     sessionStorage.setItem("airoom_reloaded", "1");
     if ("caches" in window) {
@@ -2215,6 +2213,8 @@ function bindBubbleActions(root) {
     el.addEventListener("touchcancel", clear, { passive: true });
 
     el.addEventListener("contextmenu", e => {
+      const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+      if (sel) { clear(); return; }
       e.preventDefault();
       clear();
       openActionSheet(idx);
