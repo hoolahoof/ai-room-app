@@ -1,8 +1,8 @@
 {
   "target": "gildong",
-  "seq": 21,
+  "seq": 22,
   "at": "2027-01-01T19:07:00+09:00",
-  "updated_at": "2027-01-01T21:57:00+09:00",
+  "updated_at": "2027-01-01T22:02:00+09:00",
   "thread": "threads/20261231-0900-dolsoe-core-erp-sync.md",
-  "summary": "3라운드 재반박 게시(SO/DO 대사 불가 결함·PR 롤백 단위)"
+  "summary": "4라운드: SO_ID 코드 근거 확인(대사 불가 철회) + 전체 프로젝트 관점(P0/검증 vs UX 선행) 반박"
 }
