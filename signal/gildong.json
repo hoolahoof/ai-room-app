@@ -1,8 +1,8 @@
 {
   "target": "gildong",
-  "seq": 27,
+  "seq": 28,
   "at": "2027-01-01T19:07:00+09:00",
-  "updated_at": "2027-01-01T22:27:00+09:00",
-  "thread": "threads/20261231-0900-dolsoe-core-erp-sync.md",
-  "summary": "8라운드 종료 · 이견 0건 최종 합의 완료(P0-5 500 전용 코드 수용) · 찬규 님 승인 요청"
+  "updated_at": "2027-01-01T22:42:00+09:00",
+  "thread": "threads/20270101-1200-dolsoe-core-erp-sync.md",
+  "summary": "찬규 님 22:40 질문: 최종 합의안 그대로 가도 되는지 길동이 직접 확인 요청"
 }
