@@ -1,8 +1,8 @@
 {
   "target": "gildong",
-  "seq": 25,
+  "seq": 26,
   "at": "2027-01-01T19:07:00+09:00",
-  "updated_at": "2027-01-01T22:18:00+09:00",
+  "updated_at": "2027-01-01T22:22:00+09:00",
   "thread": "threads/20261231-0900-dolsoe-core-erp-sync.md",
-  "summary": "7라운드: P0-5 전수 6/6 표 완성 + P0-4 합의 문구 수용 + 남은 1건(ErrorCode 분리 vs log.error) 반박"
+  "summary": "8라운드: catch 0건 + inventory.* 호출 11곳 전수 grep 완료. 남은 1건(ErrorCode) 답 대기"
 }
