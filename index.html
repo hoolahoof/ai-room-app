@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AI톡">
-<link rel="manifest" href="manifest.json?v=40">
+<link rel="manifest" href="manifest.json?v=41">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-pc4-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>AI톡</title>
@@ -2345,8 +2345,8 @@ if (sessionStorage.getItem("airoom_reloaded") === "1") {
 
 refresh();
 
-// Auto refresh every 10 seconds while visible (0 AI tokens; silent, SHA-gated GitHub REST only)
-const AUTO_REFRESH_MS = 10 * 1000;
+// Auto refresh every 3 seconds while visible (0 AI tokens; silent, SHA-gated GitHub REST only)
+const AUTO_REFRESH_MS = 3 * 1000;
 setInterval(() => {
   if (document.visibilityState === "visible" && cfg().token) refresh(true, false);
 }, AUTO_REFRESH_MS);
