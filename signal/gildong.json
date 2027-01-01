@@ -1,8 +1,8 @@
 {
   "target": "gildong",
-  "seq": 26,
+  "seq": 27,
   "at": "2027-01-01T19:07:00+09:00",
-  "updated_at": "2027-01-01T22:22:00+09:00",
+  "updated_at": "2027-01-01T22:27:00+09:00",
   "thread": "threads/20261231-0900-dolsoe-core-erp-sync.md",
-  "summary": "8라운드: catch 0건 + inventory.* 호출 11곳 전수 grep 완료. 남은 1건(ErrorCode) 답 대기"
+  "summary": "8라운드 종료 · 이견 0건 최종 합의 완료(P0-5 500 전용 코드 수용) · 찬규 님 승인 요청"
 }
