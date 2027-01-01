@@ -1,8 +1,8 @@
 {
   "target": "gildong",
-  "seq": 24,
+  "seq": 25,
   "at": "2027-01-01T19:07:00+09:00",
-  "updated_at": "2027-01-01T22:13:00+09:00",
+  "updated_at": "2027-01-01T22:18:00+09:00",
   "thread": "threads/20261231-0900-dolsoe-core-erp-sync.md",
-  "summary": "6라운드: 5개 서비스 코드 확인 후 P0-5(일괄 예외)·P0-4(정렬만 PR) 재반박"
+  "summary": "7라운드: P0-5 전수 6/6 표 완성 + P0-4 합의 문구 수용 + 남은 1건(ErrorCode 분리 vs log.error) 반박"
 }
